@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analysis of Test Results - Petra 5 Primary School</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@page { size: 330mm 215mm; margin: 0; }
+:root { --mx: 8mm; --my: 8mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; }
+body { background: #3b4048; }
+[contenteditable="true"] { outline: none; }
+[contenteditable="true"]:focus { background: #eef4ff; }
+
+/* ---------- Modern 3-Mode Toolbar ---------- */
+.toolbar {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 12px; color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+  padding: 6px 10px;
+  display: flex; flex-direction: column; gap: 6px;
+  max-width: 98vw;
+  transition: padding 0.15s ease;
+}
+.tb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tb-adv-row {
+  display: none;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.toolbar.mode-advanced .tb-adv-row { display: flex; }
+
+/* Minimized state */
+.toolbar.mode-minimized {
+  left: auto; right: 12px; transform: none;
+  padding: 5px 7px; border-radius: 10px;
+}
+.toolbar.mode-minimized .tb-simple-items,
+.toolbar.mode-minimized .tb-adv-row { display: none !important; }
+.toolbar.mode-minimized .tb-min-print { display: inline-flex; }
+.tb-min-print { display: none; }
+
+/* Segmented Mode Switcher */
+.seg-control {
+  display: inline-flex; align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px; padding: 2px; gap: 2px;
+}
+.seg-control button {
+  font: inherit; font-size: 11px; font-weight: 600;
+  color: #94a3b8; background: transparent;
+  border: 0; border-radius: 6px; padding: 4px 8px;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.seg-control button:hover { color: #f8fafc; }
+.seg-control button.active {
+  background: #3b82f6; color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.tb-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); margin: 0 2px; flex-shrink: 0; }
+.tb-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #94a3b8; }
+
+/* Section Spec Chips (Count × Max Points) */
+.spec-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px; padding: 0 7px;
+}
+.spec-chip:focus-within { border-color: #60a5fa; background: rgba(59, 130, 246, 0.12); }
+.spec-chip .tag { font-size: 10.5px; font-weight: 700; color: #93c5fd; margin-right: 1px; }
+.spec-chip .sep { color: #64748b; font-size: 11px; }
+.spec-chip .unit { color: #94a3b8; font-size: 10.5px; }
+.spec-chip input {
+  width: 36px; height: 22px; font: inherit; font-size: 12px; font-weight: 600;
+  color: #f8fafc; background: rgba(0, 0, 0, 0.28);
+  border: 1px solid transparent; border-radius: 4px;
+  text-align: center; padding: 0 2px; outline: none;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.spec-chip input::-webkit-outer-spin-button,
+.spec-chip input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.spec-chip input:focus { border-color: #60a5fa; background: rgba(15, 23, 42, 0.85); }
+.spec-chip input.pt { color: #fde68a; width: 38px; }
+
+/* Toolbar Buttons & Inputs */
+.tb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; padding: 0 9px; font: inherit; font-size: 11.5px; font-weight: 500;
+  color: #e2e8f0; background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 7px;
+  cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+}
+.tb-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.2); }
+.tb-btn:disabled { opacity: 0.35; cursor: default; }
+.tb-btn.active { background: rgba(59, 130, 246, 0.28); border-color: #60a5fa; color: #fff; }
+.tb-btn.icon-only { width: 28px; padding: 0; font-size: 13px; }
+.tb-btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
+.tb-btn.primary:hover { background: #1d4ed8; }
+.tb-btn.success { background: #059669; border-color: #10b981; color: #fff; font-weight: 600; }
+.tb-btn.success:hover { background: #047857; }
+.tb-btn.danger { background: rgba(220, 38, 38, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
+.tb-btn.danger:hover { background: rgba(220, 38, 38, 0.38); color: #fff; }
+.tb-btn#gridBtn.on { background: #eab308; border-color: #facc15; color: #0f172a; font-weight: 600; }
+
+.tb-input {
+  height: 28px; font: inherit; font-size: 11.5px; color: #f8fafc;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 7px;
+  padding: 0 6px; outline: none; color-scheme: dark;
+}
+.tb-input:focus { border-color: #60a5fa; }
+.tb-input.num-sm { width: 46px; text-align: center; padding: 0 3px; font-variant-numeric: tabular-nums; }
+.tb-input.date-in { width: 122px; }
+
+.tb-pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px;
+  padding: 0 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1; white-space: nowrap;
+}
+.tb-pill.max-badge { color: #fde68a; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); }
+.tb-pill.avg-badge { color: #93c5fd; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.25); }
+
+.status-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #94a3b8; white-space: nowrap; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
+.status-dot.dirty { background: #f59e0b; }
+
+/* ---------- Document Sheet (Strict Consistent Typography) ---------- */
+.paper, .paper * {
+  font-family: Arial, Helvetica, sans-serif;
+}
+.paper {
+  position: relative; width: 330mm; min-height: 215mm;
+  padding: var(--my) var(--mx); margin: 58px auto 24px;
+  box-shadow: 0 6px 28px rgba(0,0,0,.45); background: #fff;
+  transition: margin-top 0.15s ease;
+}
+body.tb-advanced .paper { margin-top: 94px; }
+body.tb-minimized .paper { margin-top: 22px; }
+
+.grid-overlay { display: none; position: absolute; top: var(--my); left: var(--mx); right: var(--mx); bottom: var(--my); pointer-events: none; z-index: 50;
+  background-image:
+    repeating-linear-gradient(to right, rgba(192,57,43,.55) 0, rgba(192,57,43,.55) .35mm, transparent .35mm, transparent 50mm),
+    repeating-linear-gradient(to bottom, rgba(192,57,43,.55) 0, rgba(192,57,43,.55) .35mm, transparent .35mm, transparent 50mm),
+    repeating-linear-gradient(to right, rgba(74,144,226,.45) 0, rgba(74,144,226,.45) .2mm, transparent .2mm, transparent 10mm),
+    repeating-linear-gradient(to bottom, rgba(74,144,226,.45) 0, rgba(74,144,226,.45) .2mm, transparent .2mm, transparent 10mm),
+    repeating-linear-gradient(to right, rgba(120,120,120,.18) 0, rgba(120,120,120,.18) .12mm, transparent .12mm, transparent 5mm),
+    repeating-linear-gradient(to bottom, rgba(120,120,120,.18) 0, rgba(120,120,120,.18) .12mm, transparent .12mm, transparent 5mm); }
+body.show-grid .grid-overlay { display: block; }
+.grid-overlay .gl { position: absolute; font-size: 7px; line-height: 1; color: #2a6fc0; background: rgba(255,255,255,.75); padding: 0 1px; }
+.grid-overlay .gl.r { color: #c0392b; font-weight: bold; }
+.grid-overlay .gh { top: 0; transform: translateX(1px); }
+.grid-overlay .gv { left: 0; writing-mode: vertical-rl; transform: translateY(1px); }
+
+/* Header */
+.doc-title { text-align: center; }
+.doc-title h1 { font-size: 13pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap; margin: 0; }
+.doc-title h2 { font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 1mm 0 0; }
+select.acad-year-select, select.class-select { font: inherit; font-weight: bold; color: inherit; text-transform: uppercase; border: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; padding: 0 14px 0 2px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>"); background-repeat: no-repeat; background-position: right 2px center; }
+hr.rule { border: 0; border-top: 2px solid #000; margin: 2.5mm 0 3.5mm; }
+.identity { display: grid; grid-template-columns: 1fr 1fr; row-gap: 1.8mm; column-gap: 10mm; font-size: 10pt; line-height: 1.5; margin-bottom: 4.5mm; }
+.id-row { display: flex; align-items: flex-end; min-width: 0; }
+.id-label { font-weight: bold; white-space: nowrap; flex: 0 0 auto; }
+.id-row.c1 .id-label { width: 35mm; text-align: left; }
+.id-row.c2 .id-label { width: 45mm; text-align: left; }
+.id-colon { flex: 0 0 3mm; width: 3mm; text-align: center; font-weight: bold; }
+.id-fill { flex: 1 1 auto; min-width: 0; border-bottom: 1px dotted #000; padding: 0 1mm; min-height: 1.25em; }
+.id-fill.id-static { font-weight: bold; color: #000; cursor: default; }
+
+/* Table */
+table.scores { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 9.5pt; font-variant-numeric: tabular-nums; }
+table.scores th, table.scores td { border: 1px solid #000; text-align: center; padding: 0; overflow: hidden; white-space: nowrap; line-height: 1.15; }
+table.scores th { background: #e4e4e4; font-weight: bold; }
+col.no-col { width: 6.5mm; } col.name-col { width: 56mm; } col.q-col { width: 6mm; } col.tf-col { width: 7mm; } col.sc-col { width: 9.5mm; }
+tr.hr1 { height: 7.5mm; } tr.hr2 { height: 7.5mm; } tr.hr3 { height: 6mm; } tr.hr4 { height: 6.5mm; }
+th.hr3c { font-style: normal; font-weight: bold; font-size: 9pt; }
+th.up { text-transform: uppercase; }
+.th-v { position: relative; padding: 0 !important; font-size: 9.5pt; }
+.th-v > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap; }
+.th-qn { position: relative; padding: 0 !important; font-size: 9.5pt; }
+.th-qn > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg); transform-origin: center; white-space: nowrap; display: inline-block; }
+th.name-col.th-no { text-align: center; padding-left: 0; }
+table.scores tbody tr { height: 7.8mm; }
+table.scores td.no { font-weight: bold; background: #f4f4f4; }
+table.scores td.tf { background: #f0f0f0; }
+table.scores td.sc { background: #f9f9f9; font-weight: bold; }
+table.scores td.name-cell { text-align: left; padding-left: 1.5mm; font-size: 9pt; white-space: nowrap; text-overflow: clip; }
+table.scores tr.low td.no, table.scores tr.low td.name-cell, table.scores tr.low td.tf, table.scores tr.low td.sc { background: #e9e3f7; }
+table.scores tr.low td.sc { font-weight: bold; color: #4a3f78; }
+
+/* Crosshair highlight */
+tr.hl-row td, .hl-col { box-shadow: inset 0 0 0 999px rgba(110,170,225,.17); }
+tr.hl-row td.no, tr.hl-row td.name-cell, th.hl-col, td.qn.hl-col { box-shadow: inset 0 0 0 999px rgba(110,170,225,.32); }
+tr.hl-row td.hl-col { box-shadow: inset 0 0 0 999px rgba(80,150,215,.38), inset 0 0 0 1.5px #5b9bd5; }
+tfoot tr.nr td { height: 5.5mm; background: #eef1f5; font-weight: bold; font-size: 9pt; }
+#hud { display: none; position: fixed; right: 12px; bottom: 12px; z-index: 1000; background: rgba(15,23,42,.92); color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); pointer-events: none; }
+
+/* Point states */
+td.mark-correct { background: #d4edda; color: #155724; font-weight: bold; }
+td.mark-wrong { background: #f8d7da; color: #721c24; }
+td.mark-partial { background: #fff3cd; color: #856404; font-weight: bold; }
+td.mark-invalid { background: #f5c6cb; color: #721c24; box-shadow: inset 0 0 0 1.5px #c0392b; font-weight: bold; }
+
+tr.active-row td { outline: 1.6px solid #2e7bcf; outline-offset: -1.2px; }
+tr.active-row td.no { background: #2e7bcf !important; color: #fff; }
+tfoot tr.ia { height: 8mm; }
+tfoot th.ia-h { text-align: left; padding-left: 1.5mm; font-size: 9pt; }
+tfoot tr.ia-ok td { background: #eaf6ee; } tfoot tr.ia-ok td.lab { color: #155724; font-weight: bold; }
+tfoot tr.ia-no td { background: #fdeceb; } tfoot tr.ia-no td.lab { color: #721c24; font-weight: bold; }
+tfoot td.st { font-size: 9pt; }
+
+/* Footer & Signature Underlines */
+.footer-grid { display: grid; grid-template-columns: 20mm 20mm 85mm 125mm 64mm; column-gap: 0; row-gap: .8mm; margin-top: 4mm; align-items: start; font-size: 11.5pt; line-height: 1.25; }
+.f-c1 { grid-column: 2; padding-left: 0; white-space: nowrap; overflow: visible; }
+.f-c2 { grid-column: 4; }
+.f-c3 { grid-column: 5; padding-right: 4mm; white-space: nowrap; }
+.footer-grid > :nth-child(-n+3) { grid-row: 1; }
+.footer-grid > :nth-child(4) { grid-row: 2; }
+.footer-grid > :nth-child(5) { grid-row: 3; }
+.footer-grid > :nth-child(6) { grid-row: 4; }
+.footer-grid > :nth-child(7) { grid-row: 5; }
+.footer-grid > :nth-child(n+8):nth-child(-n+10) { grid-row: 6; }
+.footer-grid > :nth-child(n+11):nth-child(-n+13) { grid-row: 7; }
+.f-c2.line { display: flex; align-items: flex-end; justify-content: flex-start; }
+.f-c2 .mk { flex: 0 0 6mm; width: 6mm; }
+.f-c2 .lbl { flex: 0 0 50mm; width: 50mm; font-weight: bold; white-space: nowrap; }
+.f-c2 .sfx { flex: 0 0 auto; white-space: nowrap; padding: 0 1mm; }
+.fill, .fill.sm { display: inline-block; flex: 0 0 auto; border-bottom: 1px dotted #000; min-height: 1.15em; outline: none; width: 14mm; }
+.fill.dt { width: 16mm; }
+.fill.auto { width: auto; min-width: 16mm; }
+
+.sig-name {
+  display: inline-block;
+  font-weight: bold;
+  border-bottom: 1px solid #000;
+  padding-bottom: 1px;
+  line-height: 1.15;
+}
+select.teacher-select {
+  font: inherit; font-weight: bold; color: inherit;
+  border: 0; border-bottom: 1px solid #000;
+  padding: 0 13px 1px 1px; line-height: 1.15;
+  background-color: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>");
+  background-repeat: no-repeat; background-position: right 2px center;
+}
+select.role-select {
+  font: inherit; font-weight: bold; color: inherit;
+  border: 0; padding: 0 13px 0 1px; line-height: 1.15;
+  background-color: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>");
+  background-repeat: no-repeat; background-position: right 2px center;
+}
+select.teacher-select:focus, select.role-select:focus { background-color: #eef4ff; }
+
+/* ---------- F4 Landscape Print Calibration (330mm × 215mm) ---------- */
+@media print {
+  html, body { width: 330mm; height: 215mm; background: #fff; overflow: hidden; }
+  .toolbar, .grid-overlay, #hud, tfoot tr.nr { display: none !important; }
+  tr.hl-row td, .hl-col, tr.hl-row td.hl-col { box-shadow: none !important; }
+  .paper { width: 330mm !important; height: 215mm !important; min-height: 0 !important; margin: 0 !important; padding: 3.5mm 6mm !important; box-shadow: none !important; overflow: hidden !important; }
+  .doc-title h1 { font-size: 12pt; }
+  .doc-title h2, select.acad-year-select { font-size: 9.5pt; font-weight: bold; }
+  select.acad-year-select, select.class-select { background-image: none; padding: 0; }
+  select.teacher-select { background-image: none; padding: 0 0 1px 0; }
+  select.role-select { background-image: none; padding: 0; }
+  hr.rule { margin: 1.6mm 0 2mm; }
+  .identity { font-size: 8.5pt; line-height: 1.4; row-gap: 0.9mm; margin-bottom: 2.2mm; }
+  table.scores { font-size: 7.5pt; }
+  .th-v, .th-qn { font-size: 7.5pt; }
+  th.hr3c { font-size: 7pt; }
+  tr.hr1 { height: 4.3mm; } tr.hr2 { height: 4.3mm; } tr.hr3 { height: 3.5mm; } tr.hr4 { height: 4.1mm; }
+  table.scores tbody tr { height: 3.78mm; }
+  body.g3 table.scores tbody tr { height: 4.28mm; }
+  tfoot tr.ia { height: 3.9mm; }
+  tfoot th.ia-h { font-size: 7.2pt; }
+  tfoot td.st { font-size: 7.5pt; }
+  table.scores td.name-cell { font-size: 7.3pt !important; padding-left: 1.3mm !important; text-align: left !important; }
+  .footer-grid { font-size: 9.5pt; row-gap: 0.35mm; margin-top: 2mm; line-height: 1.18; }
+  .f-c2 .mk { flex-basis: 5mm; width: 5mm; }
+  .f-c2 .lbl { flex-basis: 40mm; width: 40mm; }
+  .fill, .fill.sm { width: 11mm; }
+  .fill.dt { width: 13mm; }
+  .fill.auto { width: auto; min-width: 13mm; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  [contenteditable="true"]:focus { background: transparent !important; }
+  tr.active-row td { outline: none !important; }
+  tr.active-row td.no { background: #f4f4f4 !important; color: #000 !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar mode-simple" id="tb">
+  <!-- Primary Row -->
+  <div class="tb-row">
+    <div class="seg-control" id="modeSwitch" role="group" aria-label="Toolbar view mode">
+      <button type="button" data-mode="simple" class="active" title="Essential scoring & class format controls">Simple</button>
+      <button type="button" data-mode="advanced" title="Presets, margins, grid & JSON backup">Advanced</button>
+      <button type="button" data-mode="minimized" title="Collapse toolbar to corner">Min</button>
+    </div>
+    <button type="button" class="tb-btn primary tb-min-print" id="minPrintBtn" title="Print / Save as PDF">🖨</button>
+
+    <div class="tb-row tb-simple-items">
+      <span class="tb-sep"></span>
+
+      <!-- Section question counts & max points per question -->
+      <div class="spec-chip" title="Multiple Choice: Question Count × Max Points per Item">
+        <span class="tag">MC</span>
+        <input type="number" id="fMC" min="0" max="60" step="1" aria-label="MC question count">
+        <span class="sep">×</span>
+        <input type="number" id="pMC" class="pt" min="0.5" max="50" step="0.5" aria-label="MC max points">
+        <span class="unit">pt</span>
+      </div>
+
+      <div class="spec-chip" title="Fill in the Blank: Question Count × Max Points per Item">
+        <span class="tag">FIB</span>
+        <input type="number" id="fFIB" min="0" max="60" step="1" aria-label="FIB question count">
+        <span class="sep">×</span>
+        <input type="number" id="pFIB" class="pt" min="0.5" max="50" step="0.5" aria-label="FIB max points">
+        <span class="unit">pt</span>
+      </div>
+
+      <div class="spec-chip" title="Essay: Question Count × Max Points per Item">
+        <span class="tag">ES</span>
+        <input type="number" id="fES" min="0" max="60" step="1" aria-label="Essay question count">
+        <span class="sep">×</span>
+        <input type="number" id="pES" class="pt" min="0.5" max="50" step="0.5" aria-label="Essay max points">
+        <span class="unit">pt</span>
+      </div>
+
+      <span id="maxPtsChip" class="tb-pill max-badge" title="Total maximum raw points across all sections">Max: 100 pts</span>
+
+      <span class="tb-sep"></span>
+
+      <!-- Test Date (syncs with signature date) -->
+      <input type="date" id="dateInput" class="tb-input date-in" value="2026-09-24" title="Test date (also sets signature date)">
+      <button type="button" class="tb-btn" id="dateToday" title="Set both test date and signature date to today">Today</button>
+
+      <span class="tb-sep"></span>
+
+      <!-- Essential Grading Actions -->
+      <button type="button" class="tb-btn success" id="fillBtn" title="Fill all empty question cells with their section's maximum points">✓ Fill Max</button>
+      <button type="button" class="tb-btn icon-only" id="undoBtn" title="Undo (Ctrl+Z)">↺</button>
+      <button type="button" class="tb-btn icon-only" id="redoBtn" title="Redo (Ctrl+Y)">↻</button>
+
+      <span class="tb-sep"></span>
+
+      <!-- Live Summary & Output -->
+      <span id="avgChip" class="tb-pill avg-badge" title="Class average score and student counts">Avg –</span>
+      <span class="status-wrap"><span class="status-dot" id="statusDot"></span><span id="status">Ready</span></span>
+      <button type="button" class="tb-btn primary" id="printBtn" title="Print or save as F4 PDF">🖨 Print / PDF</button>
+    </div>
+  </div>
+
+  <!-- Secondary Row (Advanced mode) -->
+  <div class="tb-row tb-adv-row">
+    <span class="tb-lbl">Presets</span>
+    <button type="button" class="tb-btn" data-f="25,10,5">25·10·5</button>
+    <button type="button" class="tb-btn" data-f="20,10,5">20·10·5</button>
+    <button type="button" class="tb-btn" data-f="15,10,5">15·10·5</button>
+    <button type="button" class="tb-btn" data-f="15,5,5">15·5·5</button>
+    <button type="button" class="tb-btn" data-f="20,10,0">20·10·0</button>
+    <button type="button" class="tb-btn" id="fmtReset" title="Reset counts & points to this grade's default">↺ Grade Default</button>
+
+    <span class="tb-sep"></span>
+
+    <span class="tb-lbl">Input</span>
+    <button type="button" class="tb-btn" id="cycleBtn" title="Single-click steps max → 0 → 1 → 2 → max. Double-click toggles max.">🖱 Click-cycle: ON</button>
+
+    <span class="tb-sep"></span>
+
+    <span class="tb-lbl">Margins (mm)</span>
+    <button type="button" class="tb-btn" data-m="5">5</button>
+    <button type="button" class="tb-btn" data-m="8">8</button>
+    <button type="button" class="tb-btn" data-m="12">12</button>
+    <button type="button" class="tb-btn" data-m="18">18</button>
+    <input type="number" id="mxInput" class="tb-input num-sm" min="0" max="45" step="1" title="Horizontal margin (mm)">
+    <input type="number" id="myInput" class="tb-input num-sm" min="0" max="45" step="1" title="Vertical margin (mm)">
+    <button type="button" class="tb-btn" id="gridBtn" title="Toggle millimeter alignment grid">📐 Grid</button>
+
+    <span class="tb-sep"></span>
+
+    <span class="tb-lbl">Data</span>
+    <button type="button" class="tb-btn" id="saveJsonBtn" title="Download backup JSON file">💾 Export</button>
+    <button type="button" class="tb-btn" id="loadJsonBtn" title="Restore from JSON file">📂 Import</button>
+    <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+    <button type="button" class="tb-btn danger" id="clearBtn" title="Clear all saved data for this class">🗑 Clear</button>
+  </div>
+</div>
+
+<div id="hud"></div>
+
+<div class="paper" id="paper">
+  <div class="grid-overlay" id="grid"></div>
+
+  <div class="doc-title">
+    <h1>ANALYSIS OF TEST RESULTS PETRA 5 PRIMARY SCHOOL</h1>
+    <h2>ACADEMIC YEAR: <select id="acadYearSelect" class="acad-year-select">
+      <option>2024 / 2025</option><option>2025 / 2026</option><option selected>2026 / 2027</option><option>2027 / 2028</option><option>2028 / 2029</option><option>2029 / 2030</option>
+    </select></h2>
+  </div>
+  <hr class="rule">
+
+  <div class="identity">
+    <div class="id-row c1"><span class="id-label">SUBJECT</span><span class="id-colon">:</span><span class="id-fill id-static">English</span></div>
+    <div class="id-row c2"><span class="id-label">NUMBER OF QUESTIONS</span><span class="id-colon">:</span><span class="id-fill id-static" id="numQ">35</span></div>
+    <div class="id-row c1"><span class="id-label">CLASS / SEMESTER</span><span class="id-colon">:</span><span class="id-fill id-select-wrap"><select id="classSelect" class="class-select"><option value="1A">1A</option><option value="1B">1B</option><option value="1C">1C</option><option value="1D">1D</option><option value="2A">2A</option><option value="2B">2B</option><option value="2C">2C</option><option value="2D">2D</option><option value="3A">3A</option><option value="3B" selected>3B</option><option value="3C">3C</option><option value="3D">3D</option><option value="4A">4A</option><option value="4B">4B</option><option value="4C">4C</option><option value="4D">4D</option><option value="5A">5A</option><option value="5B">5B</option><option value="5C">5C</option><option value="5D">5D</option><option value="6A">6A</option><option value="6B">6B</option><option value="6C">6C</option><option value="6D">6D</option></select></span></div>
+    <div class="id-row c2"><span class="id-label">DAY / DATE</span><span class="id-colon">:</span><span class="id-fill id-static" id="dateTxt">24 September 2026</span></div>
+  </div>
+
+  <table class="scores" id="scores"></table>
+
+  <div class="footer-grid">
+    <div class="f-c1">Acknowledged by,</div>
+    <div class="f-c2"><b>CONCLUSION</b></div>
+    <div class="f-c3">Surabaya, <span class="fill dt auto" id="sigDate" contenteditable="true" spellcheck="false">24 September 2026</span></div>
+
+    <div class="f-c2 line"><span class="mk">1.</span><span class="lbl">Average Score :</span><span class="fill" id="fAvg" contenteditable="true" spellcheck="false"></span></div>
+    <div class="f-c2 line"><span class="mk">2.</span><span class="lbl">Below Average :</span><span class="fill" id="fBelow" contenteditable="true" spellcheck="false"></span><span class="sfx">students</span></div>
+    <div class="f-c2 line"><span class="mk">3.</span><span class="lbl">Above Average :</span><span class="fill" id="fAbove" contenteditable="true" spellcheck="false"></span><span class="sfx">students</span></div>
+    <div class="f-c2 line"><span class="mk">4.</span><span class="lbl">Improvement Program :</span></div>
+
+    <div class="f-c1"><span class="sig-name">Theresia Adriana M. P., S.Si., M.M.</span></div>
+    <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Remedial :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
+    <div class="f-c3"><select id="teacherSelect" class="teacher-select" title="Teacher — choose or add a name"></select></div>
+
+    <div class="f-c1"><b>Principal</b></div>
+    <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Reinforcement :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
+    <div class="f-c3"><select id="roleSelect" class="role-select" title="Teacher role — choose English Teacher or Homeroom Teacher">
+      <option value="English Teacher" selected>English Teacher</option>
+      <option value="Homeroom Teacher">Homeroom Teacher</option>
+    </select></div>
+  </div>
+</div>
+
+<script>
+(function () {
+var MC = 20, FIB = 10, ESSAY = 5, STUDENTS = 30, TOTAL_Q = MC + FIB + ESSAY;
+var PTS = { mc: 2, fib: 3, essay: 6 };
+var PASS_SCORE = 70, DEC_SEP = ',';
+
+var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins.v6', KEY_GRID = 'petra5.analysis.grid.v6',
+    KEY_TB_MODE = 'petra5.analysis.tbMode.v6', KEY_CYCLE = 'petra5.analysis.clickCycle.v6', KEY_CLASS = 'petra5.analysis.class.v7', KEY_ACAD_YEAR = 'petra5.analysis.acadYear.v6',
+    KEY_TEACHERS = 'petra5.analysis.teachers.v6', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
+    KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6';
+
+var DEFAULT_ROSTERS = {
+  '3B': [
+    'ADARA FIDELITA ENGRASIA ANDIRATAMA',
+    'AUDREY CADENZA TARIGAN',
+    'AUSTIN KEANO SUSANTO',
+    'BRIGITTA ELENA PURNOMO',
+    'CARMELYN ANGELICA BUDIONO',
+    'CHRISTOPHORUS MICHAEL CHANDRA',
+    'DANIEL ISKANDAR',
+    'EDELINE HUSADA',
+    'EMILY GRACELINE GUNAWAN',
+    'EUGENIA SERAPHINE PUTRINEGARA',
+    'FELICIA CALLISTA WIJAYA',
+    'FERNANDO GONDO ELVARO',
+    'GEORGE WILLIAM SOH',
+    'GEORGINA CORNELIA',
+    'JACOB OLIVIER ISKANDAR',
+    'JASON NICHOLAS WICAKSONO',
+    'KENDRIC JEMESSON HOEDIJONO',
+    'KENNETH MISAEL HENDSON',
+    'KIMBERLY VERLINE LAKSONO',
+    'LIORA GILIA SURYANATA',
+    'LEONARD JETHRO HADI',
+    'MARCIANO QIELL LEE',
+    'MICHAEL PRAYOGO',
+    'NAOMI BEATRIX WIBOWO',
+    'NATHANAEL JAYDEN WONG',
+    'PHOEBE CRESCENTIA TANGGARA',
+    'SYDNEY GEORGIA CANDRA',
+    'TOBIAS ZAKHARIAN TJANDRA',
+    'TREVOR SADHA',
+    'VANESSA LAVENIA SAPUTRA'
+  ]
+};
+
+var $ = function (id) { return document.getElementById(id); };
+var ED = ' contenteditable="true" spellcheck="false"';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function maxTotalPoints() {
+  return MC * PTS.mc + FIB * PTS.fib + ESSAY * PTS.essay;
+}
+function fmtNum(n) {
+  var r = Math.round(n * 100) / 100;
+  return String(r).replace('.', DEC_SEP);
+}
+
+/* ---------- Build table ---------- */
+function buildTable() {
+  var h = '<colgroup><col class="no-col"><col class="name-col">';
+  for (var i = 0; i < TOTAL_Q; i++) h += '<col class="q-col" style="width:' + (232 / TOTAL_Q).toFixed(3) + 'mm">';
+  h += '<col class="tf-col"><col class="tf-col"><col class="sc-col"></colgroup><thead>';
+  h += '<tr class="hr1"><th class="th-no no-col" rowspan="4">No</th><th class="th-no name-col" rowspan="4">Student Name</th><th class="up" colspan="' + TOTAL_Q + '">Concept of Mastering</th>' +
+       '<th class="th-v" rowspan="4"><span>TRUE</span></th><th class="th-v" rowspan="4"><span>FALSE</span></th><th class="th-v" rowspan="4"><span>SCORE</span></th></tr>';
+  var SECS = [
+    [MC, 'Multiple Choice'],
+    [FIB, 'Fill in the Blank'],
+    [ESSAY, 'Essay']
+  ].filter(function (x) { return x[0] > 0; });
+  h += '<tr class="hr2">' + SECS.map(function (x) { return '<th colspan="' + x[0] + '">' + x[1] + '</th>'; }).join('') + '</tr>';
+  h += '<tr class="hr3">' + SECS.map(function (x) { return '<th class="hr3c" colspan="' + x[0] + '">Number</th>'; }).join('') + '</tr>';
+  h += '<tr class="hr4">';
+  [MC, FIB, ESSAY].forEach(function (n) { for (var i = 1; i <= n; i++) h += '<th class="th-qn"><span>' + i + '</span></th>'; });
+  h += '</tr></thead><tbody>';
+  for (var r = 1; r <= STUDENTS; r++) {
+    h += '<tr><td class="no no-col">' + r + '</td><td class="name-cell name-col"' + ED + '></td>';
+    for (var q = 0; q < TOTAL_Q; q++) {
+      var sec = q < MC ? 'mc' : (q < MC + FIB ? 'fib' : 'essay');
+      var num = q < MC ? q + 1 : (q < MC + FIB ? q - MC + 1 : q - MC - FIB + 1);
+      h += '<td class="q q-col" data-section="' + sec + '" data-q="' + num + '" data-i="' + q + '"' + ED + '></td>';
+    }
+    h += '<td class="tf tf-col"></td><td class="tf tf-col"></td><td class="sc sc-col"></td></tr>';
+  }
+  h += '</tbody><tfoot><tr class="nr"><td class="lab">Q</td><td></td>';
+  [MC, FIB, ESSAY].forEach(function (n, s) {
+    var off = s === 0 ? 0 : (s === 1 ? MC : MC + FIB);
+    for (var i = 1; i <= n; i++) h += '<td class="qn" data-i="' + (off + i - 1) + '">' + i + '</td>';
+  });
+  h += '<td colspan="3"></td></tr><tr class="ia"><th class="ia-h" colspan="' + (5 + TOTAL_Q) + '">ITEM ANALYSIS — Total Students Full Credit (✓) / Not Mastered (✗) per Question Number</th></tr>';
+  [['ia-ok', '✓'], ['ia-no', '✗']].forEach(function (x) {
+    h += '<tr class="ia ' + x[0] + '"><td class="lab">' + x[1] + '</td><td></td>';
+    for (var i = 0; i < TOTAL_Q; i++) h += '<td class="st" data-i="' + i + '"></td>';
+    h += '<td colspan="3"></td></tr>';
+  });
+  h += '</tfoot>';
+  $('scores').innerHTML = h;
+}
+
+/* Default question counts & point weights per grade */
+var QCFG = { '1': [20, 10, 0], '2': [15, 10, 5], '3': [20, 10, 5], '4': [20, 10, 5], '5': [25, 10, 5], '6': [25, 10, 5] };
+var PCFG = { '1': [3, 4, 3], '2': [2, 3, 8], '3': [2, 3, 6], '4': [2, 3, 6], '5': [2, 3, 4], '6': [2, 3, 4] };
+var STUDENTS_BY_GRADE = { '1': 30, '2': 30, '3': 30, '4': 30, '5': 34, '6': 34 };
+
+function gradeOf(cls) { return String(cls).charAt(0); }
+function studentsFor(cls) { return STUDENTS_BY_GRADE[gradeOf(cls)] || 34; }
+function fmtValid(f) {
+  return Array.isArray(f) && f.length === 3 && f.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 60; }) &&
+    f[0] + f[1] + f[2] >= 1 && f[0] + f[1] + f[2] <= 60;
+}
+function ptsValid(p) {
+  return Array.isArray(p) && p.length === 3 && p.every(function (n) { return typeof n === 'number' && !isNaN(n) && n > 0 && n <= 50; });
+}
+function defaultFmt(cls) { return (QCFG[gradeOf(cls)] || QCFG['5']).slice(); }
+function defaultPts(cls) { return (PCFG[gradeOf(cls)] || PCFG['5']).slice(); }
+function readFmt(key) { try { var f = JSON.parse(lsGet(key)); return fmtValid(f) ? f : null; } catch (e) { return null; } }
+function readPts(key) { try { var p = JSON.parse(lsGet(key)); return ptsValid(p) ? p : null; } catch (e) { return null; } }
+function qcfgFor(cls) { return readFmt(KEY_FMT + '.' + cls) || defaultFmt(cls); }
+function pcfgFor(cls) { return readPts(KEY_PTS + '.' + cls) || defaultPts(cls); }
+function totalQFor(cls) { var c = qcfgFor(cls); return c[0] + c[1] + c[2]; }
+
+function applyCfg(cls) {
+  var c = qcfgFor(cls), p = pcfgFor(cls);
+  STUDENTS = studentsFor(cls); MC = c[0]; FIB = c[1]; ESSAY = c[2]; TOTAL_Q = MC + FIB + ESSAY;
+  PTS = { mc: p[0], fib: p[1], essay: p[2] };
+  $('numQ').textContent = TOTAL_Q;
+  document.body.classList.toggle('g3', STUDENTS === 30);
+  if (typeof syncFmtUI === 'function') syncFmtUI();
+}
+function dataKey(cls) { return KEY_DATA + '.' + cls; }
+var curClass = (function () {
+  var v = lsGet(KEY_CLASS), s = $('classSelect');
+  return v && Array.prototype.some.call(s.options, function (o) { return o.value === v; }) ? v : '3B';
+})();
+$('classSelect').value = curClass;
+applyCfg(curClass);
+buildTable();
+
+var footDefaults = Array.prototype.map.call(document.querySelectorAll('.footer-grid [contenteditable="true"]'), function (e) { return [e, e.textContent]; });
+var tblEl = $('scores'), editables, tbody, rows, nameCells, scoreCells, okCells, noCells, colCells = [];
+function refs() {
+  editables = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'));
+  tbody = document.querySelector('#scores tbody');
+  rows = Array.prototype.slice.call(tbody.rows);
+  nameCells = Array.prototype.slice.call(document.querySelectorAll('td.name-cell'));
+  scoreCells = Array.prototype.slice.call(document.querySelectorAll('td.sc'));
+  okCells = Array.prototype.slice.call(document.querySelectorAll('tr.ia-ok td.st'));
+  noCells = Array.prototype.slice.call(document.querySelectorAll('tr.ia-no td.st'));
+}
+refs();
+
+/* ---------- Status ---------- */
+function status(t, dirty) {
+  $('status').textContent = t;
+  $('statusDot').classList.toggle('dirty', !!dirty);
+}
+function hms() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+/* ---------- Point evaluation & scoring ---------- */
+function parseCellNum(t) {
+  if (t === '') return NaN;
+  var s = t.replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+
+function processCell(c) {
+  var t = c.textContent.trim();
+  c.classList.remove('mark-correct', 'mark-wrong', 'mark-partial', 'mark-invalid');
+  c.removeAttribute('title');
+  if (t === '') return 'empty';
+  var v = parseCellNum(t);
+  var max = PTS[c.dataset.section] || 0;
+  if (isNaN(v) || v < 0 || v > max + 1e-9) {
+    c.classList.add('mark-invalid');
+    c.title = 'Enter a point value from 0 to ' + fmtNum(max);
+    return 'invalid';
+  }
+  if (max > 0 && Math.abs(v - max) < 1e-9) {
+    c.classList.add('mark-correct');
+    return 'correct';
+  }
+  if (v === 0) {
+    c.classList.add('mark-wrong');
+    return 'wrong';
+  }
+  c.classList.add('mark-partial');
+  return 'partial';
+}
+
+function updateStats() {
+  var vals = [];
+  scoreCells.forEach(function (c) {
+    var s = c.textContent.trim().replace(',', '.');
+    var v = s === '' ? NaN : parseFloat(s);
+    if (!isNaN(v)) vals.push(v);
+  });
+  var fa = $('fAvg'), fb = $('fBelow'), fu = $('fAbove');
+  if (!vals.length) {
+    fa.textContent = fb.textContent = fu.textContent = '';
+    $('avgChip').textContent = 'Avg –';
+    $('avgChip').title = 'Class average score and student counts';
+    return;
+  }
+  var avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+  var below = vals.filter(function (v) { return v < avg; }).length;
+  var above = vals.filter(function (v) { return v > avg; }).length;
+  var txt = avg.toFixed(2).replace('.', DEC_SEP);
+  fa.textContent = txt; fb.textContent = below; fu.textContent = above;
+  $('avgChip').textContent = 'Avg ' + txt + ' · n=' + vals.length;
+  $('avgChip').title = 'Average: ' + txt + ' | Below Avg: ' + below + ' | Above Avg: ' + above + ' | Graded: ' + vals.length;
+}
+
+function flagRow(tr) {
+  var s = tr.querySelector('td.sc').textContent.trim().replace(',', '.');
+  var v = s === '' ? NaN : parseFloat(s);
+  tr.classList.toggle('low', !isNaN(v) && v < PASS_SCORE);
+}
+
+function recalcRow(tr) {
+  var ok = 0, bad = 0, earned = 0, any = false;
+  Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+    var t = c.textContent.trim();
+    if (t === '') return;
+    any = true;
+    var v = parseCellNum(t);
+    if (c.classList.contains('mark-correct')) {
+      ok++;
+      earned += v;
+    } else if (c.classList.contains('mark-partial')) {
+      bad++;
+      earned += v;
+    } else {
+      bad++;
+    }
+  });
+  var tf = tr.querySelectorAll('td.tf');
+  var sc = tr.querySelector('td.sc');
+  tf[0].textContent = any ? ok : '';
+  tf[1].textContent = any ? bad : '';
+  var maxTot = maxTotalPoints();
+  if (!any || maxTot <= 0) {
+    sc.textContent = '';
+  } else {
+    var finalScore = (earned / maxTot) * 100;
+    sc.textContent = fmtNum(finalScore);
+  }
+  flagRow(tr);
+}
+
+function updateAnalysis() {
+  var ok = [], bad = [], i;
+  for (i = 0; i < TOTAL_Q; i++) { ok[i] = 0; bad[i] = 0; }
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+      var k = +c.dataset.i;
+      if (c.classList.contains('mark-correct')) ok[k]++;
+      else if (c.classList.contains('mark-wrong') || c.classList.contains('mark-partial') || c.classList.contains('mark-invalid')) bad[k]++;
+    });
+  });
+  for (i = 0; i < TOTAL_Q; i++) {
+    okCells[i].textContent = ok[i];
+    noCells[i].textContent = bad[i];
+  }
+}
+
+function recalcAll() {
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), processCell);
+    recalcRow(tr);
+  });
+  updateAnalysis();
+  updateStats();
+}
+
+/* ---------- Save / restore ---------- */
+var saveTimer = null;
+function saveNow() {
+  clearTimeout(saveTimer);
+  lsSet(dataKey(curClass), JSON.stringify(editables.map(function (e) { return e.textContent; })));
+  lsSet(KEY_FMTD + '.' + curClass, JSON.stringify([MC, FIB, ESSAY]));
+  lsSet(KEY_PTS + '.' + curClass, JSON.stringify([PTS.mc, PTS.fib, PTS.essay]));
+  status('Saved ' + hms(), false);
+}
+function scheduleSave() {
+  status('Unsaved…', true);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+
+function migrateLegacyV5(a, cls, tot) {
+  var S = studentsFor(cls), perOld = tot + 3;
+  if (!Array.isArray(a) || a.length !== S * perOld + footDefaults.length) return a;
+  var out = [], r, b, q, v, sec;
+  for (r = 0; r < S; r++) {
+    b = r * perOld;
+    out.push(a[b]);
+    for (q = 0; q < tot; q++) {
+      sec = q < MC ? 'mc' : (q < MC + FIB ? 'fib' : 'essay');
+      v = String(a[b + 1 + q] == null ? '' : a[b + 1 + q]).trim();
+      if (v === '✓' || v === 'v' || v === 'V') v = String(PTS[sec]);
+      else if (v === 'x' || v === 'X') v = '0';
+      out.push(v);
+    }
+  }
+  return out.concat(a.slice(S * perOld));
+}
+
+function remapData(a, from, to, S) {
+  var fT = from[0] + from[1] + from[2], perF = fT + 1, out = [], dropped = 0, r, k, i, b, offF;
+  for (r = 0; r < S; r++) {
+    b = r * perF; out.push(a[b]); offF = 0;
+    for (k = 0; k < 3; k++) {
+      for (i = 0; i < Math.max(from[k], to[k]); i++) {
+        var v = i < from[k] ? a[b + 1 + offF + i] : '';
+        if (i < to[k]) out.push(v == null ? '' : v); else if (v != null && String(v).trim() !== '') dropped++;
+      }
+      offF += from[k];
+    }
+  }
+  return { out: out.concat(a.slice(S * perF)), dropped: dropped };
+}
+
+function applyDefaultRoster(cls) {
+  var roster = DEFAULT_ROSTERS[cls];
+  if (!roster) return;
+  roster.forEach(function (name, i) {
+    if (nameCells[i]) nameCells[i].textContent = name;
+  });
+}
+
+function restore(cls) {
+  var raw = lsGet(dataKey(cls));
+  if (!raw) return false;
+  try {
+    var a = JSON.parse(raw);
+    if (!Array.isArray(a)) return false;
+    var from = readFmt(KEY_FMTD + '.' + cls) || qcfgFor(cls), cur = qcfgFor(cls);
+    if (from.join() !== cur.join() && a.length === studentsFor(cls) * (from[0] + from[1] + from[2] + 1) + footDefaults.length)
+      a = remapData(a, from, cur, studentsFor(cls)).out;
+    editables.forEach(function (e, i) { if (a[i] != null) e.textContent = a[i]; });
+    if (DEFAULT_ROSTERS[cls] && nameCells.every(function (c) { return !c.textContent.trim(); })) {
+      applyDefaultRoster(cls);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- Undo / Redo ---------- */
+var hist = [], hi = -1;
+function snap() { return JSON.stringify(editables.map(function (e) { return e.textContent; })); }
+function btns() { $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length - 1; }
+function commit() {
+  var s = snap();
+  if (hi >= 0 && hist[hi] === s) return;
+  hist = hist.slice(0, hi + 1); hist.push(s);
+  if (hist.length > 60) hist.shift();
+  hi = hist.length - 1; btns();
+}
+function applySnap(i) {
+  var a = JSON.parse(hist[i]);
+  editables.forEach(function (e, k) { e.textContent = a[k]; });
+  recalcAll(); saveNow(); btns();
+}
+function undo() { commit(); if (hi > 0) { hi--; applySnap(hi); } }
+function redo() { if (hi < hist.length - 1) { hi++; applySnap(hi); } }
+
+/* ---------- Bulk actions ---------- */
+function fillEmptyWithMax() {
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+      if (c.textContent.trim() === '') c.textContent = String(PTS[c.dataset.section]);
+    });
+  });
+  recalcAll(); saveNow(); commit();
+  status('Filled empty with max');
+}
+function clearSaved() {
+  if (!confirm('Clear all saved data and reset ' + curClass + ' to its default roster?')) return;
+  try { localStorage.removeItem(dataKey(curClass)); } catch (e) {}
+  resetAll();
+  recalcAll(); commit(); status('Cleared', false);
+}
+
+function resetAll() {
+  editables.forEach(function (e) { e.textContent = ''; });
+  footDefaults.forEach(function (p) { p[0].textContent = p[1]; });
+  applyDefaultRoster(curClass);
+}
+function switchClass(cls) {
+  saveNow();
+  curClass = cls; lsSet(KEY_CLASS, cls); $('classSelect').value = cls;
+  applyCfg(cls);
+  hlRow = null; hlCol = -1; hud.style.display = 'none';
+  buildTable(); refs(); buildColCells();
+  resetAll();
+  var had = restore(cls);
+  recalcAll(); hist = []; hi = -1; commit(); btns();
+  status(had ? 'Loaded ' + cls : 'Class ' + cls + ' ready', false);
+}
+
+/* ---------- Flexible question format & point weights ---------- */
+function syncFmtUI() {
+  if (!$('fMC')) return;
+  $('fMC').value = MC; $('fFIB').value = FIB; $('fES').value = ESSAY;
+  $('pMC').value = PTS.mc; $('pFIB').value = PTS.fib; $('pES').value = PTS.essay;
+  $('maxPtsChip').textContent = 'Max: ' + fmtNum(maxTotalPoints()) + ' pts';
+  var cur = [MC, FIB, ESSAY].join();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) { b.classList.toggle('active', b.dataset.f === cur); });
+}
+
+function setFormat(f, reset) {
+  if (!fmtValid(f)) { status('Invalid count (1–60)', true); syncFmtUI(); return; }
+  var from = [MC, FIB, ESSAY];
+  if (!reset && f.join() === from.join()) return;
+  var res = remapData(editables.map(function (e) { return e.textContent; }), from, f, STUDENTS);
+  if (res.dropped > 0 && !confirm(res.dropped + ' filled cell(s) belong to questions that no longer exist and will be removed. Continue?')) { syncFmtUI(); return; }
+  if (reset) {
+    try {
+      localStorage.removeItem(KEY_FMT + '.' + curClass);
+      localStorage.removeItem(KEY_PTS + '.' + curClass);
+    } catch (e) {}
+  } else {
+    lsSet(KEY_FMT + '.' + curClass, JSON.stringify(f));
+  }
+  applyCfg(curClass);
+  hlRow = null; hlCol = -1; hud.style.display = 'none';
+  buildTable(); refs(); buildColCells(); resetAll();
+  editables.forEach(function (e, i) { if (res.out[i] != null) e.textContent = res.out[i]; });
+  recalcAll(); hist = []; hi = -1; commit(); btns(); saveNow();
+}
+
+function setPoints(p) {
+  if (!ptsValid(p)) { status('Points: 0.5–50', true); syncFmtUI(); return; }
+  var oldPts = { mc: PTS.mc, fib: PTS.fib, essay: PTS.essay };
+  var newPts = { mc: p[0], fib: p[1], essay: p[2] };
+  var maxHits = 0;
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+      var sec = c.dataset.section;
+      var v = parseCellNum(c.textContent.trim());
+      if (!isNaN(v) && Math.abs(v - oldPts[sec]) < 1e-9 && oldPts[sec] !== newPts[sec]) maxHits++;
+    });
+  });
+  var updateMaxCells = maxHits > 0 && confirm('Update ' + maxHits + ' existing full-credit cell(s) to the new section max points?');
+  lsSet(KEY_PTS + '.' + curClass, JSON.stringify(p));
+  PTS = newPts;
+  if (updateMaxCells) {
+    rows.forEach(function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        var sec = c.dataset.section;
+        var v = parseCellNum(c.textContent.trim());
+        if (!isNaN(v) && Math.abs(v - oldPts[sec]) < 1e-9) c.textContent = String(newPts[sec]);
+      });
+    });
+  }
+  syncFmtUI();
+  recalcAll(); saveNow(); commit();
+}
+
+/* ---------- JSON export / import ---------- */
+function saveJson() {
+  var cls = $('classSelect').value, yr = $('acadYearSelect').value;
+  var obj = {
+    app: 'petra5.analysis', version: 6, savedAt: new Date().toISOString(),
+    class: cls, acadYear: yr, fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
+    teacher: curTeacher, teachers: teachers.slice(), role: $('roleSelect').value,
+    data: editables.map(function (e) { return e.textContent; })
+  };
+  var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Analysis_' + cls + '_' + yr.replace(/\s*\/\s*/, '-') + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  status('Exported ' + hms(), false);
+}
+function loadJson(file) {
+  if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    try {
+      var o = JSON.parse(rd.result);
+      if (!o || o.app !== 'petra5.analysis' || !Array.isArray(o.data)) throw new Error('bad');
+      var target = curClass;
+      if (o.class && Array.prototype.some.call($('classSelect').options, function (op) { return op.value === o.class; })) target = o.class;
+      var jf = Array.isArray(o.fmt) ? o.fmt.map(Number) : null; if (!fmtValid(jf)) jf = null;
+      var jp = Array.isArray(o.pts) ? o.pts.map(Number) : null; if (!ptsValid(jp)) jp = null;
+      var tot = jf ? jf[0] + jf[1] + jf[2] : totalQFor(target);
+      var expected = studentsFor(target) * (tot + 1) + footDefaults.length;
+      if (o.data.length !== expected) o.data = migrateLegacyV5(o.data, target, tot);
+      if (o.data.length !== expected && !confirm('File structure differs (' + o.data.length + ' vs ' + expected + ' fields). Load anyway?')) return;
+      if (!confirm('Replace the ' + target + ' form with data from this file?')) return;
+      if (typeof o.date === 'string') setDate(o.date, true, false);
+      var cfgChanged = false;
+      if (jf) { cfgChanged = jf.join() !== qcfgFor(target).join() || (target === curClass && jf.join() !== [MC, FIB, ESSAY].join()); lsSet(KEY_FMT + '.' + target, JSON.stringify(jf)); }
+      if (jp) { cfgChanged = cfgChanged || jp.join() !== pcfgFor(target).join(); lsSet(KEY_PTS + '.' + target, JSON.stringify(jp)); }
+      if (target !== curClass || cfgChanged) switchClass(target);
+      editables.forEach(function (e, i) { e.textContent = o.data[i] != null ? String(o.data[i]) : ''; });
+      [['acadYearSelect', 'acadYear', KEY_ACAD_YEAR], ['roleSelect', 'role', KEY_ROLE]].forEach(function (x) {
+        var sel = $(x[0]);
+        if (o[x[1]] && Array.prototype.some.call(sel.options, function (op) { return op.value === o[x[1]] || op.text === o[x[1]]; })) {
+          sel.value = o[x[1]]; lsSet(x[2], sel.value);
+        }
+      });
+      if (Array.isArray(o.teachers)) {
+        o.teachers.forEach(function (n) {
+          n = String(n == null ? '' : n).trim();
+          if (n && teachers.indexOf(n) < 0) teachers.push(n);
+        });
+      }
+      if (o.teacher && teachers.indexOf(String(o.teacher)) >= 0) curTeacher = String(o.teacher);
+      persistTeachers(); renderTeachers();
+      recalcAll(); saveNow(); commit(); status('Imported ' + hms(), false);
+    } catch (err) { alert('Invalid or incompatible JSON file.'); status('Import failed', true); }
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- Margins / grid / 3-mode toolbar ---------- */
+var MM = 96 / 25.4, mx = 8, my = 8;
+function setMargins(x, y, save) {
+  mx = Math.max(0, Math.min(45, +x || 0)); my = Math.max(0, Math.min(45, +y || 0));
+  document.documentElement.style.setProperty('--mx', mx + 'mm');
+  document.documentElement.style.setProperty('--my', my + 'mm');
+  $('mxInput').value = mx; $('myInput').value = my;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (b) {
+    b.classList.toggle('active', +b.dataset.m === mx && mx === my);
+  });
+  if (save !== false) lsSet(KEY_MARGINS, JSON.stringify({ mx: mx, my: my }));
+  buildGrid();
+}
+function buildGrid() {
+  var g = $('grid'), w = 330 - 2 * mx, h = $('paper').offsetHeight / MM - 2 * my, s = '', i;
+  for (i = 0; i <= w; i += 10) s += '<span class="gl gh' + (i % 50 === 0 ? ' r' : '') + '" style="left:' + i + 'mm">' + i + '</span>';
+  for (i = 10; i <= h; i += 10) s += '<span class="gl gv' + (i % 50 === 0 ? ' r' : '') + '" style="top:' + i + 'mm">' + i + '</span>';
+  g.innerHTML = s;
+}
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function setDate(iso, save, userAction) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m || +m[2] < 1 || +m[2] > 12) return;
+  var formatted = (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1];
+  $('dateTxt').textContent = formatted;
+  $('sigDate').textContent = formatted;
+  if (footDefaults.length && footDefaults[0][0] === $('sigDate')) footDefaults[0][1] = formatted;
+  $('dateInput').value = iso;
+  if (save !== false) lsSet(KEY_DATE, iso);
+  if (userAction) {
+    saveNow();
+    commit();
+  }
+}
+function setGrid(on, save) {
+  document.body.classList.toggle('show-grid', on);
+  $('gridBtn').classList.toggle('on', on);
+  if (save !== false) lsSet(KEY_GRID, on ? '1' : '0');
+  if (on) buildGrid();
+}
+function setToolbarMode(mode, save) {
+  if (['simple', 'advanced', 'minimized'].indexOf(mode) < 0) mode = 'simple';
+  var tb = $('tb');
+  tb.classList.remove('mode-simple', 'mode-advanced', 'mode-minimized');
+  tb.classList.add('mode-' + mode);
+  document.body.classList.remove('tb-simple', 'tb-advanced', 'tb-minimized');
+  document.body.classList.add('tb-' + mode);
+  Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), function (b) {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  if (save !== false) lsSet(KEY_TB_MODE, mode);
+}
+
+/* ---------- Events ---------- */
+Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), function (b) {
+  b.addEventListener('click', function () { setToolbarMode(b.dataset.mode); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (b) {
+  b.addEventListener('click', function () { setMargins(b.dataset.m, b.dataset.m); });
+});
+$('mxInput').addEventListener('input', function () { setMargins(this.value, my); });
+$('myInput').addEventListener('input', function () { setMargins(mx, this.value); });
+$('gridBtn').addEventListener('click', function () { setGrid(!document.body.classList.contains('show-grid')); });
+$('fillBtn').addEventListener('click', fillEmptyWithMax);
+$('undoBtn').addEventListener('click', undo);
+$('dateInput').addEventListener('change', function () { setDate($('dateInput').value, true, true); });
+$('dateToday').addEventListener('click', function () {
+  var d = new Date();
+  setDate(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), true, true);
+});
+['fMC', 'fFIB', 'fES'].forEach(function (id) {
+  $(id).addEventListener('change', function () { setFormat([+$('fMC').value, +$('fFIB').value, +$('fES').value]); });
+});
+['pMC', 'pFIB', 'pES'].forEach(function (id) {
+  $(id).addEventListener('change', function () { setPoints([+$('pMC').value, +$('pFIB').value, +$('pES').value]); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) {
+  b.addEventListener('click', function () { setFormat(b.dataset.f.split(',').map(Number)); });
+});
+$('fmtReset').addEventListener('click', function () { setFormat(defaultFmt(curClass), true); });
+$('redoBtn').addEventListener('click', redo);
+$('clearBtn').addEventListener('click', clearSaved);
+$('saveJsonBtn').addEventListener('click', saveJson);
+$('loadJsonBtn').addEventListener('click', function () { $('jsonFile').click(); });
+$('jsonFile').addEventListener('change', function () { loadJson(this.files[0]); this.value = ''; });
+$('printBtn').addEventListener('click', function () { window.print(); });
+$('minPrintBtn').addEventListener('click', function () { window.print(); });
+window.addEventListener('resize', function () { if (document.body.classList.contains('show-grid')) buildGrid(); });
+
+var paper = $('paper');
+function isQ(t) { return t && t.matches && t.matches('td.q'); }
+function afterEdit(c) {
+  processCell(c);
+  recalcRow(c.parentNode);
+  updateAnalysis();
+  updateStats();
+}
+
+paper.addEventListener('input', function (e) {
+  if (isQ(e.target)) afterEdit(e.target);
+  scheduleSave();
+});
+paper.addEventListener('focusout', function (e) {
+  if (isQ(e.target)) afterEdit(e.target);
+  saveNow(); commit();
+});
+tblEl.addEventListener('focusin', function (e) {
+  var tr = e.target.closest && e.target.closest('tr');
+  rows.forEach(function (r) { r.classList.toggle('active-row', r === tr); });
+});
+tblEl.addEventListener('focusout', function (e) {
+  var nx = e.relatedTarget;
+  if (!nx || !tbody.contains(nx)) rows.forEach(function (r) { r.classList.remove('active-row'); });
+});
+
+/* ---------- Crosshair highlight & HUD ---------- */
+var hlRow = null, hlCol = -1, hud = $('hud'), SEC = { mc: 'MC', fib: 'FIB', essay: 'Essay' };
+function buildColCells() {
+  var hr4 = document.querySelectorAll('#scores thead tr.hr4 th'), nr = document.querySelectorAll('#scores tr.nr td.qn');
+  colCells = [];
+  for (var i = 0; i < TOTAL_Q; i++) colCells[i] = [hr4[i], nr[i], okCells[i], noCells[i]];
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) { colCells[+c.dataset.i].push(c); });
+  });
+}
+buildColCells();
+function setHL(td) {
+  var tr = td ? td.parentNode : null, ci = td && td.matches('td.q') ? +td.dataset.i : -1;
+  if (hlRow !== tr) {
+    if (hlRow) hlRow.classList.remove('hl-row');
+    if (tr) tr.classList.add('hl-row');
+    hlRow = tr;
+  }
+  if (hlCol !== ci) {
+    if (hlCol >= 0) colCells[hlCol].forEach(function (c) { c.classList.remove('hl-col'); });
+    if (ci >= 0) colCells[ci].forEach(function (c) { c.classList.add('hl-col'); });
+    hlCol = ci;
+  }
+  if (!tr) { hud.style.display = 'none'; return; }
+  var nm = tr.querySelector('td.name-cell').textContent.trim();
+  var maxInfo = ci >= 0 ? ' (max ' + fmtNum(PTS[td.dataset.section]) + ' pt)' : '';
+  hud.textContent = 'No ' + tr.cells[0].textContent + ' · ' + (nm || '—') + (ci >= 0 ? ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + maxInfo : '');
+  hud.style.display = 'block';
+}
+function hlFromFocus() {
+  var a = document.activeElement;
+  setHL(a && tbody.contains(a) ? a.closest('td') : null);
+}
+tblEl.addEventListener('mouseover', function (e) {
+  var td = e.target.closest('td');
+  if (td && td.parentNode.parentNode === tbody) setHL(td); else hlFromFocus();
+});
+tblEl.addEventListener('mouseleave', hlFromFocus);
+tblEl.addEventListener('focusin', function (e) { setHL(e.target.closest('td')); });
+tblEl.addEventListener('focusout', function (e) {
+  var nx = e.relatedTarget;
+  if (!nx || !tbody.contains(nx)) setHL(null);
+});
+
+/* ---------- Spreadsheet keyboard navigation ---------- */
+function focusCell(td) {
+  if (!td || !td.isContentEditable) return;
+  td.focus();
+  var sel = window.getSelection(), r = document.createRange();
+  r.selectNodeContents(td);
+  sel.removeAllRanges(); sel.addRange(r);
+}
+paper.addEventListener('keydown', function (e) {
+  var t = e.target;
+  if (!t || !t.isContentEditable) return;
+  var td = t.closest('td');
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (td && td.parentNode.parentNode === tbody) {
+      var ri = rows.indexOf(td.parentNode) + (e.shiftKey ? -1 : 1);
+      if (ri >= 0 && ri < rows.length) {
+        focusCell(rows[ri].cells[td.cellIndex]);
+        return;
+      }
+    }
+    t.blur();
+    return;
+  }
+  if (!td || td.parentNode.parentNode !== tbody) return;
+  var rIdx = rows.indexOf(td.parentNode), cIdx = td.cellIndex;
+  if (e.key === 'ArrowDown' && rIdx + 1 < rows.length) {
+    e.preventDefault(); focusCell(rows[rIdx + 1].cells[cIdx]);
+  } else if (e.key === 'ArrowUp' && rIdx - 1 >= 0) {
+    e.preventDefault(); focusCell(rows[rIdx - 1].cells[cIdx]);
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    var sel = window.getSelection();
+    var atEdge = !t.textContent.length || (sel && sel.isCollapsed && ((e.key === 'ArrowLeft' && sel.anchorOffset === 0) || (e.key === 'ArrowRight' && sel.anchorOffset === t.textContent.length)));
+    if (atEdge) {
+      var step = e.key === 'ArrowRight' ? 1 : -1;
+      var next = rows[rIdx].cells[cIdx + step];
+      if (next && next.isContentEditable) { e.preventDefault(); focusCell(next); }
+    }
+  }
+});
+
+/* ---------- Smart Click-Cycle for Point Scoring ---------- */
+var clickTimer = null, cycleOn = lsGet(KEY_CYCLE) !== '0';
+function setQ(c, v) {
+  c.textContent = v; afterEdit(c);
+  var sel = window.getSelection(), r = document.createRange();
+  r.selectNodeContents(c); r.collapse(false);
+  sel.removeAllRanges(); sel.addRange(r);
+  scheduleSave(); commit();
+}
+function setCycleBtn() {
+  $('cycleBtn').textContent = '🖱 Click-cycle: ' + (cycleOn ? 'ON' : 'OFF');
+  $('cycleBtn').classList.toggle('active', cycleOn);
+}
+$('cycleBtn').addEventListener('click', function () {
+  cycleOn = !cycleOn; lsSet(KEY_CYCLE, cycleOn ? '1' : '0'); setCycleBtn();
+});
+setCycleBtn();
+
+paper.addEventListener('click', function (e) {
+  var c = e.target;
+  if (!cycleOn || !isQ(c) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  clearTimeout(clickTimer);
+  if (e.detail > 1) return;
+  var s = window.getSelection();
+  if (s && !s.isCollapsed) return;
+  clickTimer = setTimeout(function () {
+    var max = PTS[c.dataset.section] || 1;
+    var seq = ['0'];
+    for (var p = 1; p < max && p <= 3; p++) seq.push(String(p));
+    if (seq.indexOf(String(max)) < 0) seq.push(String(max));
+    var cur = c.textContent.trim().replace(',', '.');
+    var idx = seq.indexOf(cur);
+    var nv = idx >= 0 ? seq[(idx + 1) % seq.length] : '0';
+    setQ(c, nv);
+    status('Set ' + nv + '/' + fmtNum(max) + ' pt', true);
+  }, 240);
+});
+
+paper.addEventListener('dblclick', function (e) {
+  var c = e.target;
+  if (!isQ(c)) return;
+  clearTimeout(clickTimer);
+  var max = PTS[c.dataset.section] || 1;
+  var v = parseCellNum(c.textContent.trim());
+  var isMax = !isNaN(v) && Math.abs(v - max) < 1e-9;
+  setQ(c, isMax ? '' : String(max));
+  status(isMax ? 'Cleared' : 'Max (' + fmtNum(max) + ' pts)', true);
+});
+
+/* ---------- Paste & Copy ---------- */
+paper.addEventListener('paste', function (e) {
+  var t = e.target;
+  if (!t || !t.isContentEditable) return;
+  var txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+  e.preventDefault();
+  if (t.matches('td.name-cell')) {
+    var lines = txt.split(/\r\n|\r|\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var start = nameCells.indexOf(t), n = 0;
+    for (var i = 0; i < lines.length && start + i < nameCells.length; i++) {
+      var parts = lines[i].split('\t').map(function (s) { return s.trim(); });
+      nameCells[start + i].textContent = parts[0];
+      n++;
+    }
+    saveNow(); commit();
+    status('Pasted ' + n + ' name' + (n === 1 ? '' : 's'), false);
+    return;
+  }
+  var body = txt.replace(/[\r\n]+$/, '');
+  if (isQ(t) && /[\t\r\n]/.test(body)) {
+    var grid = body.split(/\r\n|\r|\n/).map(function (l) { return l.split('\t'); });
+    var r0 = rows.indexOf(t.parentNode), c0 = +t.getAttribute('data-i'), np = 0;
+    for (var ri = 0; ri < grid.length && r0 + ri < rows.length; ri++) {
+      var qs = rows[r0 + ri].querySelectorAll('td.q');
+      for (var ci = 0; ci < grid[ri].length && c0 + ci < qs.length; ci++) {
+        qs[c0 + ci].textContent = grid[ri][ci].trim();
+        np++;
+      }
+    }
+    recalcAll();
+    saveNow(); commit();
+    status('Pasted ' + np + ' cells', false);
+    return;
+  }
+  txt = txt.replace(/[\r\n\t]+/g, ' ').trim();
+  document.execCommand('insertText', false, txt);
+  if (isQ(t)) setTimeout(function () { afterEdit(t); }, 0);
+});
+
+paper.addEventListener('copy', function (e) {
+  var sel = window.getSelection();
+  if (sel && sel.toString().length > 0) return;
+  var el = document.activeElement || e.target;
+  var tr = el && el.closest ? el.closest('tr') : null;
+  if (!tr || !tr.parentNode || tr.parentNode.tagName !== 'TBODY') return;
+  var tsv = Array.prototype.map.call(tr.cells, function (td) { return td.textContent.trim().replace(/[\t\r\n]+/g, ''); }).join('\t');
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', tsv);
+  status('Row copied', false);
+});
+
+document.addEventListener('keydown', function (e) {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  var k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
+(function () {
+  var sel = $('acadYearSelect'), v = lsGet(KEY_ACAD_YEAR);
+  if (v) sel.value = v;
+  sel.addEventListener('change', function () { lsSet(KEY_ACAD_YEAR, sel.value); });
+})();
+(function () {
+  var sel = $('roleSelect'), v = lsGet(KEY_ROLE);
+  if (v && Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) sel.value = v;
+  sel.addEventListener('change', function () {
+    lsSet(KEY_ROLE, sel.value);
+    status('Role: ' + sel.value, false);
+  });
+})();
+$('classSelect').addEventListener('change', function () { switchClass(this.value); });
+
+/* ---------- Teacher name ---------- */
+var DEFAULT_TEACHERS = ['Natalius E. Padatu, S.Pd.'];
+var teachers = [], curTeacher = '';
+function loadTeachers() {
+  var raw = lsGet(KEY_TEACHERS), list = [];
+  try { list = JSON.parse(raw); } catch (e) {}
+  if (!Array.isArray(list)) list = [];
+  list = list.map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean)
+             .filter(function (v, i, a) { return a.indexOf(v) === i; });
+  teachers = list.length ? list : DEFAULT_TEACHERS.slice();
+  curTeacher = lsGet(KEY_TEACHER) || '';
+  if (teachers.indexOf(curTeacher) < 0) curTeacher = teachers[0];
+}
+function persistTeachers() { lsSet(KEY_TEACHERS, JSON.stringify(teachers)); lsSet(KEY_TEACHER, curTeacher); }
+function renderTeachers() {
+  var sel = $('teacherSelect');
+  sel.textContent = '';
+  teachers.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+  var a = document.createElement('option'); a.value = '__add__'; a.textContent = '＋ Add teacher name…'; sel.appendChild(a);
+  var d = document.createElement('option'); d.value = '__del__'; d.textContent = '🗑 Remove this name'; sel.appendChild(d);
+  sel.value = curTeacher;
+}
+$('teacherSelect').addEventListener('change', function () {
+  var v = this.value;
+  if (v === '__add__') {
+    var n = (prompt("Enter the teacher's name:", '') || '').trim();
+    if (n) {
+      if (teachers.indexOf(n) < 0) teachers.push(n);
+      curTeacher = n; persistTeachers(); renderTeachers();
+      status('Teacher added', false);
+    } else { this.value = curTeacher; }
+    return;
+  }
+  if (v === '__del__') {
+    if (teachers.length <= 1) { alert('At least one teacher name must remain in the list.'); this.value = curTeacher; return; }
+    if (!confirm('Remove "' + curTeacher + '" from the list?')) { this.value = curTeacher; return; }
+    teachers = teachers.filter(function (x) { return x !== curTeacher; });
+    curTeacher = teachers[0]; persistTeachers(); renderTeachers();
+    status('Teacher removed', false);
+    return;
+  }
+  curTeacher = v; persistTeachers();
+  status('Teacher updated', false);
+});
+loadTeachers(); renderTeachers();
+
+setInterval(saveNow, 15000);
+window.addEventListener('beforeunload', saveNow);
+
+/* ---------- Init ---------- */
+var m = null; try { m = JSON.parse(lsGet(KEY_MARGINS)); } catch (e) {}
+setMargins(m ? m.mx : 8, m ? m.my : 8, false);
+setGrid(lsGet(KEY_GRID) === '1', false);
+if (lsGet(KEY_DATE)) setDate(lsGet(KEY_DATE), false, false);
+setToolbarMode(lsGet(KEY_TB_MODE) || 'simple', false);
+resetAll();
+var restored = restore(curClass);
+recalcAll();
+commit();
+status(restored ? 'Draft restored (' + curClass + ')' : 'Class ' + curClass + ' ready', false);
+})();
+</script>
+</body>
+</html>
