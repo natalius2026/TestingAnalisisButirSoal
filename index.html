@@ -171,6 +171,14 @@ body.show-grid .grid-overlay { display: block; }
 .doc-title h2 { font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 1mm 0 0; }
 select.acad-year-select, select.class-select { font: inherit; font-weight: bold; color: inherit; text-transform: uppercase; border: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; padding: 0 14px 0 2px;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>"); background-repeat: no-repeat; background-position: right 2px center; }
+select.subject-select {
+  font: inherit; font-weight: bold; color: inherit; border: 0; background: transparent;
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  padding: 0 14px 0 1px; max-width: 100%; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>");
+  background-repeat: no-repeat; background-position: right 2px center;
+}
+select.subject-select:focus, select.class-select:focus, select.acad-year-select:focus { background-color: #eef4ff; outline: none; }
 hr.rule { border: 0; border-top: 2px solid #000; margin: 2.5mm 0 3.5mm; }
 .identity { display: grid; grid-template-columns: 1fr 1fr; row-gap: 1.8mm; column-gap: 10mm; font-size: 10pt; line-height: 1.5; margin-bottom: 4.5mm; }
 .id-row { display: flex; align-items: flex-end; min-width: 0; }
@@ -224,10 +232,10 @@ tfoot tr.ia-no td { background: #fdeceb; } tfoot tr.ia-no td.lab { color: #721c2
 tfoot td.st { font-size: 9pt; }
 
 /* Footer & Signature Underlines */
-.footer-grid { display: grid; grid-template-columns: 20mm 20mm 85mm 125mm 64mm; column-gap: 0; row-gap: .8mm; margin-top: 4mm; align-items: start; font-size: 11.5pt; line-height: 1.25; }
+.footer-grid { display: grid; grid-template-columns: 20mm 20mm 75mm 121mm 78mm; column-gap: 0; row-gap: .8mm; margin-top: 4mm; align-items: start; font-size: 11.5pt; line-height: 1.25; }
 .f-c1 { grid-column: 2; padding-left: 0; white-space: nowrap; overflow: visible; }
 .f-c2 { grid-column: 4; }
-.f-c3 { grid-column: 5; padding-right: 4mm; white-space: nowrap; }
+.f-c3 { grid-column: 5; padding-right: 2mm; white-space: nowrap; }
 .footer-grid > :nth-child(-n+3) { grid-row: 1; }
 .footer-grid > :nth-child(4) { grid-row: 2; }
 .footer-grid > :nth-child(5) { grid-row: 3; }
@@ -275,7 +283,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   .paper { width: 330mm !important; height: 215mm !important; min-height: 0 !important; margin: 0 !important; padding: 3.5mm 6mm !important; box-shadow: none !important; overflow: hidden !important; }
   .doc-title h1 { font-size: 12pt; }
   .doc-title h2, select.acad-year-select { font-size: 9.5pt; font-weight: bold; }
-  select.acad-year-select, select.class-select { background-image: none; padding: 0; }
+  select.acad-year-select, select.class-select, select.subject-select { background-image: none; padding: 0; }
   select.teacher-select { background-image: none; padding: 0 0 1px 0; }
   select.role-select { background-image: none; padding: 0; }
   hr.rule { margin: 1.6mm 0 2mm; }
@@ -418,7 +426,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   <hr class="rule">
 
   <div class="identity">
-    <div class="id-row c1"><span class="id-label">SUBJECT</span><span class="id-colon">:</span><span class="id-fill id-static">English</span></div>
+    <div class="id-row c1"><span class="id-label">SUBJECT</span><span class="id-colon">:</span><span class="id-fill id-select-wrap"><select id="subjectSelect" class="subject-select" title="Select Subject (Official Primary School / SD Subjects)"></select></span></div>
     <div class="id-row c2"><span class="id-label">NUMBER OF QUESTIONS</span><span class="id-colon">:</span><span class="id-fill id-static" id="numQ">35</span></div>
     <div class="id-row c1"><span class="id-label">CLASS / SEMESTER</span><span class="id-colon">:</span><span class="id-fill id-select-wrap"><select id="classSelect" class="class-select"><option value="1A">1A</option><option value="1B">1B</option><option value="1C">1C</option><option value="1D">1D</option><option value="2A">2A</option><option value="2B">2B</option><option value="2C">2C</option><option value="2D">2D</option><option value="3A">3A</option><option value="3B" selected>3B</option><option value="3C">3C</option><option value="3D">3D</option><option value="4A">4A</option><option value="4B">4B</option><option value="4C">4C</option><option value="4D">4D</option><option value="5A">5A</option><option value="5B">5B</option><option value="5C">5C</option><option value="5D">5D</option><option value="6A">6A</option><option value="6B">6B</option><option value="6C">6C</option><option value="6D">6D</option></select></span></div>
     <div class="id-row c2"><span class="id-label">DAY / DATE</span><span class="id-colon">:</span><span class="id-fill id-static" id="dateTxt">24 September 2026</span></div>
@@ -438,7 +446,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 
     <div class="f-c1"><span class="sig-name">Theresia Adriana M. P., S.Si., M.M.</span></div>
     <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Remedial :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
-    <div class="f-c3"><select id="teacherSelect" class="teacher-select" title="Teacher — choose or add a name"></select></div>
+    <div class="f-c3"><select id="teacherSelect" class="teacher-select" title="Nama Guru — choose or add a name"></select></div>
 
     <div class="f-c1"><b>Principal</b></div>
     <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Reinforcement :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
@@ -457,8 +465,38 @@ var PASS_SCORE = 70, DEC_SEP = ',';
 
 var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins.v6', KEY_GRID = 'petra5.analysis.grid.v6',
     KEY_TB_MODE = 'petra5.analysis.tbMode.v6', KEY_CYCLE = 'petra5.analysis.clickCycle.v6', KEY_CLASS = 'petra5.analysis.class.v7', KEY_ACAD_YEAR = 'petra5.analysis.acadYear.v6',
-    KEY_TEACHERS = 'petra5.analysis.teachers.v6', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
+    KEY_TEACHERS_LEGACY = 'petra5.analysis.teachers.v6', KEY_TEACHERS = 'petra5.analysis.teachers.v7', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
+    KEY_SUBJECTS = 'petra5.analysis.subjects.v1', KEY_SUBJECT = 'petra5.analysis.subject.v1',
     KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6';
+
+var DEFAULT_SUBJECT_GROUPS = [
+  {
+    label: 'Compulsory Subjects (Kurikulum Merdeka SD)',
+    items: [
+      'English',
+      'Bahasa Indonesia',
+      'Mathematics (Matematika)',
+      'Natural & Social Sciences (IPAS)',
+      'Pancasila Education (Pendidikan Pancasila)',
+      'Religious & Moral Education (Pendidikan Agama & Budi Pekerti)',
+      'Christian Religious Education (Pendidikan Agama Kristen)',
+      'Physical Education, Sports & Health (PJOK)',
+      'Arts & Culture (Seni dan Budaya)',
+      'Arts & Culture – Music (Seni Musik)',
+      'Arts & Culture – Visual Arts (Seni Rupa)',
+      'Arts & Culture – Dance (Seni Tari)',
+      'Arts & Culture – Theater (Seni Teater)'
+    ]
+  },
+  {
+    label: 'Elective & Local Content (Permendikdasmen 13/2025)',
+    items: [
+      'Coding & Artificial Intelligence (Koding & KA)',
+      'Local Content – Javanese (Bahasa Jawa)',
+      'Mandarin (Bahasa Mandarin)'
+    ]
+  }
+];
 
 var DEFAULT_ROSTERS = {
   '3B': [
@@ -915,14 +953,16 @@ function saveJson() {
   var cls = $('classSelect').value, yr = $('acadYearSelect').value;
   var obj = {
     app: 'petra5.analysis', version: 6, savedAt: new Date().toISOString(),
-    class: cls, acadYear: yr, fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
+    class: cls, subject: curSubject, customSubjects: customSubjects.slice(),
+    acadYear: yr, fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
     teacher: curTeacher, teachers: teachers.slice(), role: $('roleSelect').value,
     data: editables.map(function (e) { return e.textContent; })
   };
   var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'Analysis_' + cls + '_' + yr.replace(/\s*\/\s*/, '-') + '.json';
+  var safeSubj = curSubject.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  a.download = 'Analysis_' + cls + '_' + (safeSubj || 'Subject') + '_' + yr.replace(/\s*\/\s*/, '-') + '.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   status('Exported ' + hms(), false);
@@ -955,6 +995,18 @@ function loadJson(file) {
           sel.value = o[x[1]]; lsSet(x[2], sel.value);
         }
       });
+      if (Array.isArray(o.customSubjects)) {
+        o.customSubjects.forEach(function (s) {
+          s = String(s == null ? '' : s).trim();
+          if (s && allBuiltInSubjects().indexOf(s) < 0 && customSubjects.indexOf(s) < 0) customSubjects.push(s);
+        });
+      }
+      if (typeof o.subject === 'string' && o.subject.trim()) {
+        var sj = o.subject.trim();
+        if (allBuiltInSubjects().indexOf(sj) < 0 && customSubjects.indexOf(sj) < 0) customSubjects.push(sj);
+        curSubject = sj;
+      }
+      persistSubjects(); renderSubjects();
       if (Array.isArray(o.teachers)) {
         o.teachers.forEach(function (n) {
           n = String(n == null ? '' : n).trim();
@@ -1291,18 +1343,115 @@ document.addEventListener('keydown', function (e) {
 })();
 $('classSelect').addEventListener('change', function () { switchClass(this.value); });
 
-/* ---------- Teacher name ---------- */
-var DEFAULT_TEACHERS = ['Natalius E. Padatu, S.Pd.'];
+/* ---------- Subject selector ---------- */
+var customSubjects = [], curSubject = 'English';
+function allBuiltInSubjects() {
+  var arr = [];
+  DEFAULT_SUBJECT_GROUPS.forEach(function (g) { arr = arr.concat(g.items); });
+  return arr;
+}
+function loadSubjects() {
+  var raw = lsGet(KEY_SUBJECTS), list = [];
+  try { list = JSON.parse(raw); } catch (e) {}
+  if (!Array.isArray(list)) list = [];
+  var builtIn = allBuiltInSubjects();
+  customSubjects = list.map(function (s) { return String(s == null ? '' : s).trim(); })
+    .filter(function (s) { return s && builtIn.indexOf(s) < 0; })
+    .filter(function (v, i, a) { return a.indexOf(v) === i; });
+  var saved = lsGet(KEY_SUBJECT) || 'English';
+  curSubject = (builtIn.indexOf(saved) >= 0 || customSubjects.indexOf(saved) >= 0) ? saved : 'English';
+}
+function persistSubjects() {
+  lsSet(KEY_SUBJECTS, JSON.stringify(customSubjects));
+  lsSet(KEY_SUBJECT, curSubject);
+}
+function renderSubjects() {
+  var sel = $('subjectSelect');
+  sel.textContent = '';
+  DEFAULT_SUBJECT_GROUPS.forEach(function (grp) {
+    var og = document.createElement('optgroup');
+    og.label = grp.label;
+    grp.items.forEach(function (subj) {
+      var o = document.createElement('option');
+      o.value = subj; o.textContent = subj;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+  if (customSubjects.length) {
+    var cog = document.createElement('optgroup');
+    cog.label = 'Custom Subjects';
+    customSubjects.forEach(function (subj) {
+      var o = document.createElement('option');
+      o.value = subj; o.textContent = subj;
+      cog.appendChild(o);
+    });
+    sel.appendChild(cog);
+  }
+  var a = document.createElement('option'); a.value = '__add__'; a.textContent = '＋ Add custom subject…'; sel.appendChild(a);
+  if (customSubjects.indexOf(curSubject) >= 0) {
+    var d = document.createElement('option'); d.value = '__del__'; d.textContent = '🗑 Remove custom subject'; sel.appendChild(d);
+  }
+  sel.value = curSubject;
+}
+$('subjectSelect').addEventListener('change', function () {
+  var v = this.value;
+  if (v === '__add__') {
+    var n = (prompt('Enter subject name:', '') || '').trim();
+    if (n) {
+      if (allBuiltInSubjects().indexOf(n) < 0 && customSubjects.indexOf(n) < 0) customSubjects.push(n);
+      curSubject = n; persistSubjects(); renderSubjects();
+      status('Subject added', false);
+    } else { this.value = curSubject; }
+    return;
+  }
+  if (v === '__del__') {
+    if (!confirm('Remove "' + curSubject + '" from custom subjects?')) { this.value = curSubject; return; }
+    customSubjects = customSubjects.filter(function (x) { return x !== curSubject; });
+    curSubject = 'English'; persistSubjects(); renderSubjects();
+    status('Subject removed', false);
+    return;
+  }
+  curSubject = v; persistSubjects();
+  status('Subject: ' + curSubject, false);
+});
+loadSubjects(); renderSubjects();
+
+/* ---------- Teacher name (Nama Guru) ---------- */
+var DEFAULT_TEACHERS = [
+  'Natalius E. Padatu, S.Pd.',
+  'Dwi Jatmi, S.Pd.',
+  'Adhitsa Widiasputra, S.Pd.',
+  'Marcelina Larasati P., S.Pd.',
+  'Christina Senja Puspitasari, S.S'
+];
 var teachers = [], curTeacher = '';
 function loadTeachers() {
   var raw = lsGet(KEY_TEACHERS), list = [];
-  try { list = JSON.parse(raw); } catch (e) {}
+  if (raw) {
+    try { list = JSON.parse(raw); } catch (e) {}
+  } else {
+    list = DEFAULT_TEACHERS.slice();
+    var legacyRaw = lsGet(KEY_TEACHERS_LEGACY);
+    if (legacyRaw) {
+      try {
+        var legacyList = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyList)) {
+          legacyList.forEach(function (n) {
+            n = String(n == null ? '' : n).trim();
+            if (n && list.indexOf(n) < 0) list.push(n);
+          });
+        }
+      } catch (e) {}
+    }
+  }
   if (!Array.isArray(list)) list = [];
   list = list.map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean)
              .filter(function (v, i, a) { return a.indexOf(v) === i; });
   teachers = list.length ? list : DEFAULT_TEACHERS.slice();
   curTeacher = lsGet(KEY_TEACHER) || '';
   if (teachers.indexOf(curTeacher) < 0) curTeacher = teachers[0];
+  persistTeachers();
 }
 function persistTeachers() { lsSet(KEY_TEACHERS, JSON.stringify(teachers)); lsSet(KEY_TEACHER, curTeacher); }
 function renderTeachers() {
