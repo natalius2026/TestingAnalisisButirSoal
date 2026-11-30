@@ -57,12 +57,15 @@ body { background: #3b4048; }
   font: inherit; font-size: 11px; font-weight: 600;
   color: #94a3b8; background: transparent;
   border: 0; border-radius: 6px; padding: 4px 8px;
-  cursor: pointer; transition: all 0.15s ease;
+  cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
 }
 .seg-control button:hover { color: #f8fafc; }
 .seg-control button.active {
   background: #3b82f6; color: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.seg-control.grade-switch button[data-gmode="marks"].active {
+  background: #059669; color: #fff;
 }
 
 .tb-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); margin: 0 2px; flex-shrink: 0; }
@@ -210,6 +213,27 @@ table.scores td.name-cell { text-align: left; padding-left: 1.5mm; font-size: 9p
 table.scores tr.low td.no, table.scores tr.low td.name-cell, table.scores tr.low td.tf, table.scores tr.low td.sc { background: #e9e3f7; }
 table.scores tr.low td.sc { font-weight: bold; color: #4a3f78; }
 
+/* Marks Mode cell interaction & crisp symbol sizing */
+body.mode-marks table.scores td.q {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 10.5pt;
+  line-height: 1;
+}
+body.mode-marks table.scores td.q:focus {
+  background: #e2eeff;
+}
+body.mode-marks table.scores td.q.mark-correct:focus {
+  background: #c3e6cb;
+}
+body.mode-marks table.scores td.q.mark-wrong:focus {
+  background: #f5c6cb;
+}
+body.mode-marks td.mark-wrong {
+  font-weight: bold;
+}
+
 /* Crosshair highlight */
 tr.hl-row td, .hl-col { box-shadow: inset 0 0 0 999px rgba(110,170,225,.17); }
 tr.hl-row td.no, tr.hl-row td.name-cell, th.hl-col, td.qn.hl-col { box-shadow: inset 0 0 0 999px rgba(110,170,225,.32); }
@@ -217,7 +241,7 @@ tr.hl-row td.hl-col { box-shadow: inset 0 0 0 999px rgba(80,150,215,.38), inset 
 tfoot tr.nr td { height: 5.5mm; background: #eef1f5; font-weight: bold; font-size: 9pt; }
 #hud { display: none; position: fixed; right: 12px; bottom: 12px; z-index: 1000; background: rgba(15,23,42,.92); color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); pointer-events: none; }
 
-/* Point states */
+/* Point & Mark states */
 td.mark-correct { background: #d4edda; color: #155724; font-weight: bold; }
 td.mark-wrong { background: #f8d7da; color: #721c24; }
 td.mark-partial { background: #fff3cd; color: #856404; font-weight: bold; }
@@ -289,6 +313,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   hr.rule { margin: 1.6mm 0 2mm; }
   .identity { font-size: 8.5pt; line-height: 1.4; row-gap: 0.9mm; margin-bottom: 2.2mm; }
   table.scores { font-size: 7.5pt; }
+  body.mode-marks table.scores td.q { font-size: 8pt; }
   .th-v, .th-qn { font-size: 7.5pt; }
   th.hr3c { font-size: 7pt; }
   tr.hr1 { height: 4.3mm; } tr.hr2 { height: 4.3mm; } tr.hr3 { height: 3.5mm; } tr.hr4 { height: 4.1mm; }
@@ -325,6 +350,14 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
     <button type="button" class="tb-btn primary tb-min-print" id="minPrintBtn" title="Print / Save as PDF">🖨</button>
 
     <div class="tb-row tb-simple-items">
+      <span class="tb-sep"></span>
+
+      <!-- Grading Input Mode Toggle: Points Mode vs Marks Mode -->
+      <div class="seg-control grade-switch" id="gradeModeSwitch" role="group" aria-label="Grading input mode">
+        <button type="button" data-gmode="points" class="active" title="Points Mode: Enter numeric points per question">123 Points</button>
+        <button type="button" data-gmode="marks" title="Marks Mode (✅/❌): Single-click for ✗ (wrong), double-click to clear ✓">✅❌ Marks Mode</button>
+      </div>
+
       <span class="tb-sep"></span>
 
       <!-- Section question counts & max points per question -->
@@ -450,9 +483,10 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 
     <div class="f-c1"><b>Principal</b></div>
     <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Reinforcement :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
-    <div class="f-c3"><select id="roleSelect" class="role-select" title="Teacher role — choose English Teacher or Homeroom Teacher">
+    <div class="f-c3"><select id="roleSelect" class="role-select" title="Teacher role — choose English Teacher, Homeroom Teacher, or Guru Agama Kristen">
       <option value="English Teacher" selected>English Teacher</option>
       <option value="Homeroom Teacher">Homeroom Teacher</option>
+      <option value="Guru Agama Kristen">Guru Agama Kristen</option>
     </select></div>
   </div>
 </div>
@@ -462,12 +496,16 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 var MC = 20, FIB = 10, ESSAY = 5, STUDENTS = 30, TOTAL_Q = MC + FIB + ESSAY;
 var PTS = { mc: 2, fib: 3, essay: 6 };
 var PASS_SCORE = 70, DEC_SEP = ',';
+var MARK_OK = '✓', MARK_NO = '✗';
 
 var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins.v6', KEY_GRID = 'petra5.analysis.grid.v6',
-    KEY_TB_MODE = 'petra5.analysis.tbMode.v6', KEY_CYCLE = 'petra5.analysis.clickCycle.v6', KEY_CLASS = 'petra5.analysis.class.v7', KEY_ACAD_YEAR = 'petra5.analysis.acadYear.v6',
+    KEY_TB_MODE = 'petra5.analysis.tbMode.v6', KEY_CYCLE = 'petra5.analysis.clickCycle.v6', KEY_GMODE = 'petra5.analysis.gradeMode.v1',
+    KEY_CLASS = 'petra5.analysis.class.v7', KEY_ACAD_YEAR = 'petra5.analysis.acadYear.v6',
     KEY_TEACHERS_LEGACY = 'petra5.analysis.teachers.v6', KEY_TEACHERS = 'petra5.analysis.teachers.v7', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
     KEY_SUBJECTS = 'petra5.analysis.subjects.v1', KEY_SUBJECT = 'petra5.analysis.subject.v1',
     KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6';
+
+var gradeMode = 'points'; // 'points' | 'marks'
 
 var DEFAULT_SUBJECT_GROUPS = [
   {
@@ -499,6 +537,286 @@ var DEFAULT_SUBJECT_GROUPS = [
 ];
 
 var DEFAULT_ROSTERS = {
+  '1A': [
+    'ANGELIC EVESUZ WIJAYA',
+    'BRADLEY MAXILLIAN SUHENDRO',
+    'CALEB JOS',
+    'CHARLIZE MEGUMI HEILY',
+    'CHRISTELLA AURELLIA',
+    'CLIFFORD OCTAVIANO',
+    'DARIUS MUSA SETIAWAN',
+    'EDRIC SHANE BANDANA',
+    'ELGIO KENNETH KAREMA',
+    'GAVIN OLIVER RIYANTO',
+    'GEORJEFFAN IVOLINO LO',
+    'GWENNETH CLARENCE ANDREANA',
+    'HAIKO CELLINE GUNARDI',
+    'JENNIFER VALERIE PRASETYO',
+    'JOSH GAVRIEL HARIYANTO',
+    'KATARINA AKTIVENA SETYAWAN',
+    'LUCCA KIANO DUCI',
+    'MALVEN NOVANDRA',
+    'MARCO ARTHUR HANDY IPIT',
+    'NICKY SUTANTO',
+    'RAPHAEL PRAYOGO',
+    'REYNAND AXEL KOE',
+    'SEBASTIAN ARTHUR JOWI',
+    'SELENA VANIA CAHYONO',
+    'STACEY ALSTON KANTORO',
+    'VALENTINO HAN',
+    'VIONNA MERISKA SUGIONO',
+    'WAHYU ARTHUR JULIUS'
+  ],
+  '1B': [
+    'BEZALEEL PATTIWAELAPIA',
+    'BRIELLE JOVANKA KURNIAWAN',
+    'CAELESTIS AETHERIUS ALIM',
+    'CHRISTOFF GAVRIEL SUGIARTO',
+    'CLAIRE AYUMI SUTANTO',
+    'DEVANDRA WIRAUTAMA',
+    'DEXTER GALENDRA HADI',
+    'ELEANOR KIRANA ADHISTI',
+    'ENZO GAVRIEL REYNARD',
+    'GENETTE VALERIE HARJONO WIJAYA',
+    'IMANUEL KENZO AUSTIN PUTRA SANTOSO',
+    'JANICE CHARLOTTE OEI',
+    'JILL EVANGELINE',
+    'JOHANES FEODORE KARTAWIDJAJA',
+    'KANE WEASLEY SOETANTO',
+    'KENZO TAN',
+    'KIARA WELARANA YURIS',
+    'KIMBERLY CHARLENE WIDYA',
+    'LEONARDO ANDREW SUTRISNO',
+    'LIONELL GEORGE TANGGARA',
+    'MAVERICK JORDAN TJAN',
+    'MAX MILLIAN THEODORE',
+    'RAPHAEL FERNANDO YULIANTO',
+    'RON PRIADI',
+    'RYAN KENZO THENARYO',
+    'STACEY ELENA ABIGAIL',
+    'TIFFANY ELEANOR KWANTORO',
+    'TIMOTHY GIDEON TANDJUNG'
+  ],
+  '1C': [
+    'ADRIEL CHRISSON LAWANTO',
+    'ALICIA NORA LUKITO',
+    'CHRISTIAN JUSTIN RAPHAEL',
+    'CLAIRE MADELEINE GUNTUR',
+    'CLAUDE NATHANAEL HENDRAWAN',
+    'DENZEL HARSONO',
+    'EDITH EVERLY WIJAYA',
+    'ELIZABETH MICHELLE WIDJAJA',
+    'ETHAN MAYER',
+    'GAMALIEL PAUL ANGDIARTO',
+    'GIANDRA SANGKARA',
+    'HAYDEE EURIEL THEDIONO',
+    'JAVIER TYSON NUGRAHA',
+    'JONAH MANOLO TANUWIDJAJA',
+    'JOVIANNA ADORA SARWONO',
+    'KATRIEL HALIM',
+    'KENJI BRIAN JUNIANTO',
+    'KEZIA AURELIA GERALDI',
+    'LIAM FRANCESCO CHARLEX',
+    'MICHAEL SULINDRA',
+    'NATHANAEL ALEXANDER HARTONO',
+    'NELSON IMANUEL HALIM',
+    'RAPHAEL JOSEPH SUTANDI',
+    'RENNER OVIEL WIJAYA',
+    'SHANNON GWEN TANERIS',
+    'TIMOTHY KELLER SINAGA',
+    'VALERIE SELENA SUBAGIYO',
+    'YATIRAH BARAKAH MADUNDE'
+  ],
+  '1D': [
+    'AMADEA ZOE WIRATAMA',
+    'ANSEL OLIVER INDARTO',
+    'BENAYA ZIONATHAN WIYANTO',
+    'CALLISTA ABIGAIL PRASETYO',
+    'DAVIRA FELICIA TAN',
+    'ELEANOR RUTH HARTONO',
+    'ELTON XAVIER WIJAYA',
+    'GEVARIEL EZRA ANGDIARTO',
+    'GIDEON MARTIN TEDIKUSUMA',
+    'GILBERTO MARTIN TEDIKUSUMA',
+    'GIVEN KAYLA HAMZAH',
+    'JASVER CHAI',
+    'JAYDEN RAPHAEL TAN',
+    'JEANICE QUINN LAKSONO',
+    'JOEICELLO LIONEL BUDIANTO',
+    'JORDAN NICHOLAS SUTRISNO',
+    'KARYN AUDREY SANJAYA',
+    'KENZO ALVARO STEFANO',
+    'KIMBERLY ALLISON TAN',
+    'MAX MANUEL ANUGERAH',
+    'MEIFELYNE LOMAN SAPUTRO',
+    'OLIVER CLAY WIJAYA',
+    'OZORA ABERCIO STARLIGHT',
+    'PHOEBE ABICHAIL NAT CELINE ILENA',
+    'QUEEN CORNELIA',
+    'RAINER ANSCHELO AUSTY',
+    'REYNOLD JOSE ALRIYANTO',
+    'TIMMY RENALDY MATAIR',
+    'VALLERIE FIDELE PANGARIBOWO'
+  ],
+  '2A': [
+    'ALVARO GERALDO LIEM',
+    'AYANNA ROSE GUNAWAN',
+    'CLARALYN ANGGONO',
+    'CLARISSA JOY SINDHUNATA',
+    'CLAYRA BERYL WIDODO',
+    'DARREN REINALDO TANUMIDJAJA',
+    'DOMINIC EMMANUEL YONG',
+    'EVELYN JOEVANCA WARDANA',
+    'FIDELINE ODELIA HARTANTO',
+    'IMMANUEL MATTHEW BUDIMAN',
+    'IVANA ALECIA VALLERIAN',
+    'JAVIER JACOB SANTOSO',
+    'JESLYN KRYSTALEE DAVE',
+    'JOE CANDICE CLARABELLE PURNOMO',
+    'JOSH MIKHAELLO SETIAWAN',
+    'JUSTIN RICHIE KODRAT',
+    'KELYN MAELA ORZORA',
+    'KENNETH TJANDRAWINATA',
+    'KENRICH CLEON WIJAYA',
+    'KIRANA CLARISSA SANTOSA',
+    'LEONARD ALDRICH SEBASTIAN',
+    'LIEM BOAS HENDRAWAN',
+    'MARCELLO BENEDICT NOEL SANTOSO',
+    'NIXON FLINT SANTOSO',
+    'OBAJA MICHAEL YAP',
+    'PRINCE JOAQUIN HONDOKUSUMO',
+    'RAFAEL ELVANO TANSIL',
+    'RICHIE EMMANUEL WIBOWO',
+    'VIONETTA ORZORA',
+    'WILLIAM TANDY'
+  ],
+  '2B': [
+    'ALANNA KEI LUKITO',
+    'ALEXANDRA BELLVANIA HELINE PUTRI',
+    'ANDRIANA SHARON LADOLCEVITA',
+    'AXELL TIMOTHY PRAYOGO',
+    'BARNABAS GABRIELLE KURNIAWAN',
+    'BEATRICE VALENCIA KWEE',
+    'BRISSIA LOVIA DIRA WILOPO',
+    'CAROLINE NATHANIA ONG',
+    'CASSIA ADELINE CHANDRA',
+    'CLARISSA ESTHER HARSONO',
+    'CLEMENT THEODORUS HALIM',
+    'DAVE GAVIN TANTOYO',
+    'DEVON GEORGIE CANHADI',
+    'EBENEZER JOSEPH HUANG',
+    'GALEN WU VIRNANDO',
+    'GARREN KENNEDY PIETERS',
+    'GAVRIEL JOSEPH WIJAYA',
+    'GREGORY AXELSON LAYS',
+    'KARA HALIM',
+    'KEIRA AVERY SINARTA',
+    'KYLIE ABIGAIL THENDEYAS',
+    'LEROY CLIFF KURNIAWAN',
+    'MATTHEW IGNACIO SHEN',
+    'MONICA YEMIMA MANDAGI',
+    'REYNOLDS TAN',
+    'RYO WINSTON HIDAYAT',
+    'THALIA CLARISSA HARTONO',
+    'VALERIE ANGELICA YOGLORIA',
+    'WILLIAM SHAWN SUDIBYO',
+    'YIZREEL OTNIEL PRATAMA'
+  ],
+  '2C': [
+    'ALDRICK DAMIAN ADHITYO',
+    'ALICE ABIGAIL RAHARJO',
+    'ARSENIO DAWSON ETHAN PRASETYO',
+    'CAROL GAVRIELLA HADIWIDJAJA',
+    'CEDRIC CHRISTIAN KURNIAWAN',
+    'CHLOE VANESSA SUDIANTO',
+    'CHRISTOPHER CRAIG HARYANTO',
+    'DANURENDRA ARGABUMI ADYATAMA',
+    'DHANANJAYA NAWASENA LUSMANTOKO',
+    'GABRIEL AFSHAKA KALANDRA SAPUTRA',
+    'GIANNA CHRISTABELLE SUTANTO',
+    'GWENALICE THAVMA ANG',
+    'HAZEL HAMMELEY',
+    'JEMIMA GRACIELLA LINGGAWAN',
+    'JOHANA ELISA RUSLI',
+    'KELVIN SANTOSO',
+    'KENNETH ALDISON SURJADJAJA',
+    'KENZIE CAHYONO',
+    'KIOSHI MOSHA CAHYONO',
+    'MAEZEL ELUZAI WIHARDJO',
+    'MATEO DHANESH ARDIANTO',
+    'NOAH CARLO BELUCHI',
+    'RAHEL PRAYOGO',
+    'RAPHAEL SHAWN WIJAYA',
+    'RAYNER DANIEL LEE',
+    'RICHELLE CHRISTALYN TJIONG',
+    'SHAENETTE BUDIJANTO',
+    'SOFIA KAIROS ARYANI',
+    'TIFFANY JANE KRISTIAWAN',
+    'YUMI HOENARTO'
+  ],
+  '2D': [
+    'ACE ALWARDT ZANDER',
+    'ALICIA TIFFANY PRAYOGO',
+    'ALVIN TERRENCE WILOPO',
+    'AUDREY NATHANIA TANUJAYA',
+    'CHARLOTTE OLIVIA TJANDRA',
+    'ETHAN JOS',
+    'GENEVIEVE LIANDRA PRAYONO',
+    'GERTRUDE PAULIDUMA MARPAUNG',
+    'GILANG ADIATMA PAMBUKO',
+    'KAYLEE FEODORA LIMANTA',
+    'KING KEVIN DHARMAWAN TJAHJONO',
+    'LOVELY ANGEL PERMADITYA',
+    'MACRAY EZEKIEL WIBISONO',
+    'MAXIMILLIANO PANDYA YOSANDHARMA',
+    'MEGHAN HARRIETE HADINATA',
+    'MIKHAYLA CHLOE MANGGALA',
+    'MOSES NATHANAEL LIMANTORO',
+    'RACHEL CHRISTIANA KUSUMA',
+    'RAPHAEL CLEMENT INKIRIWANG',
+    'REYN AXLIS GUNAWAN',
+    'SEAN FELICE TANVIANDRE',
+    'SHANE JOBE WIBOWO',
+    'SHAWN JOEY WIBOWO',
+    'SHERYL ELIANA GO',
+    'SHINE JOSEPHINE CHRISTIANTO',
+    'TRISTAN MOHAGA ZEBUA',
+    'VALENCIA CATHERINE TEDJA MULIA',
+    'VANCESCO MAXWELL SOEGIANTO',
+    'WILLSON NOAH TANOTO'
+  ],
+  '3A': [
+    'ALEXANDER TROY SAPUTRA',
+    'ALISON EVANGELIN BADALU',
+    'ALLENA KEIRANSYAH LAWANTO',
+    'BENEDICT HENDRICKSON WIJAYA',
+    'BRIELLE SUSANTO',
+    'CHERYL BELLVANIA SUGIARTO',
+    'CLAIRINE ELSA SANTOSO',
+    'CLIEFT AUSTINE GAVRIELLO',
+    'FELICYA FIRMAN KRISTANTO',
+    'GEMMA SHALOMITA SAPUTRA',
+    'HANSEL WILBERT RAHARJA',
+    'HELEN ELEANOR SANTOSO',
+    'JASON ALEXANDER RICHARDO',
+    'JAX IGNATIUS WIDJANARKHO',
+    'JEVIER CLEFORD DERMAWAN',
+    'JOVANKA RICHIE YOSINAGA',
+    'JOYFULLY ESTHER JURIANO',
+    'KAYLIE ELVIRA TJOANDY',
+    'KENDRIC PHILIP SETIAWAN',
+    'KENZO SOHARAZAKI ZEBUA',
+    'KIMBERLY ALECIA SATYAPUTRA',
+    'LAURA IVALIA BASUKI',
+    'LIONEL AARON YUNATA',
+    'MARVIN KELIO OENTORO',
+    'MAX JETHRO LIMANTO',
+    'MICHAEL IVANDER LIE',
+    'NAOMI CHLOE GOENAWAN',
+    'OLIVER NATHANAEL HALIM',
+    'REINHART JAYDEN SUSENIO',
+    'SHINE SHERAN KURNIAWAN'
+  ],
   '3B': [
     'ADARA FIDELITA ENGRASIA ANDIRATAMA',
     'AUDREY CADENZA TARIGAN',
@@ -530,6 +848,482 @@ var DEFAULT_ROSTERS = {
     'TOBIAS ZAKHARIAN TJANDRA',
     'TREVOR SADHA',
     'VANESSA LAVENIA SAPUTRA'
+  ],
+  '3C': [
+    'ALAN LIASTA NOVALDI',
+    'ALDRICH BUDIAWAN TJANDRA',
+    'ALENA ZOEY GUSTIANTORO',
+    'ALEXANDER HUGO BINTORO',
+    'ARNOLD NATHANIEL LIEM',
+    'ARTHUR TJITRO',
+    'BRIELLE FELIZIA LOVELY SIRINGO',
+    'CLAIRE GODWYNSEN',
+    'ELIANNA JOSEPHINE WARDANA',
+    'ENOCH AHOLIAB RIWONG',
+    'EUGENIA SELLY LISTIANY',
+    'FELICIA ERCYLIA ANANDA',
+    'FRANSISCO RICARDO SU',
+    'GABRIEL BENEDICT YOGLORIA',
+    'GEORGE HARVEY BASKARA',
+    'GRACE LEONA WALUYO',
+    'JASON JONATHAN LIE',
+    'JOCELYN ABIGAIL WIDJAJA',
+    'JUANLITA OTHNIELLA BENAYA THES',
+    'KIMBERLY NATASHA WEY',
+    'KYLIE QARAH WEIDARTA',
+    'MARVEL SOESANTO',
+    'MARVIN NIELSON HERMANSAPUTRA',
+    'MELVIN GIOVANNI SANTOSO',
+    'MIRACLE MARCIA ANUGERAH',
+    'NICHAE SANTOSA',
+    'NJOO LUCIUS MIRO',
+    'RIBKA NAPITUPULU',
+    'SHANE MANUEL PRAJITNO',
+    'YOSEFINA ADELYNE SUCAHYO'
+  ],
+  '3D': [
+    'ADELINE NATHANIA PURNOMO KAREPOWAN',
+    'AIRINE CHRISTIANA DEWI',
+    'ARTHUR BENEDICT ADI',
+    'AUDREY CATHALINA WIDJOJO',
+    'AVANEL ELOISE SUMBUNG',
+    'CLIFFORD DARREN LIMANTO',
+    'EMILY ELYSIA WINANDA',
+    'GENUINE LOKAJAYA LIN',
+    'GILBERT WIDJAYA EZAR',
+    'GWEN MELVERN TJANDRA',
+    'ISABELLE HOPE KALENSANG',
+    'IVANDER MCLAREN LIONO',
+    'JAMES UTAMA',
+    'JASPER MALVIN WILLIAMS',
+    'JESLYN ALODIE SUTRISNO',
+    'JEVAN RAPHAEL WILLYANTO',
+    'KENNETH GREGORY WITJAKSONO',
+    'KENNEY SUTANTO',
+    'KIMBERLY LIMAN DANUSAPUTRO',
+    'KIMORA ABIGAIL LIONO',
+    'KINZA TABITA JOY RAHANYAAN',
+    'LIAM UTOMO HERMAWAN',
+    'SAM BENNETT CHRISTANTO',
+    'SHAENETTE NISSI WIRADINATA',
+    'SHALOM ALEIA',
+    'SHANELLE NAOMI ANNELIESE',
+    'STEVEN GERRARD GUNAWAN',
+    'WILLIAM RAPHAEL GUNAWAN',
+    'YUKI HOENARTO'
+  ],
+  '4A': [
+    'ABBYGAEL JOERALLYN GUNAWAN',
+    'AIDEN DERRICK ADHITYO',
+    'CLAIRINE QUINY SANTOSO',
+    'DAVINE IMANUEL SUDARMONO',
+    'DELLYN ALICIA',
+    'DULCIE IVANASTASYA VANDRENTHE',
+    'EDWARD DANZELL SANTOSO',
+    'ETHAN DARIUS SETIAWAN',
+    'GABRIEL NICHOLAS SUTANTO',
+    'HUDSON ALVARO LATTU',
+    'JACK EVAN ARUCCA',
+    'JOLENE CALLYSTA YUWONO',
+    'JONATHAN EDWARD RIJADI',
+    'JORDAN WANG',
+    'JOSEE HO',
+    'JOURELL SAVERIO DAVE',
+    'KAYLEEN ELIORA LIN',
+    'KENNETH ADELINO REINHART',
+    'KENT WINSTON GUNAWAN',
+    'KENZO ALEXANDER TEDRY',
+    'LUKE HALIM',
+    'MADELEINE ELEANOR BUDIMAN',
+    'MAXWELL SUSANTO',
+    'MISHANNON PRANAYA HARSALIM',
+    'NICHOLE VANESSA WIJAYA',
+    'RUBY BASUKI',
+    'SEANAN ALDEVARO GISAKA ANDIRATAMA',
+    'SHANNON JAYAPRANA',
+    'SHAWN STERO SUWINTORO',
+    'TIFFANY TITANIA SUWITO',
+    'VANNEZA AESTHERLIA LENGKONG',
+    'WAHYU JOAN STEPHANIE'
+  ],
+  '4B': [
+    'ADWIN CHRYSANDER SUGIANTO',
+    'ALEXANDER LUCIUS KURNIAWAN',
+    'ALICE GWENEVERE LAYS',
+    'ALICIA CALLIE WIJAYA',
+    'ANNA RICHELLE VANANTA',
+    'CATALYA CHANDRA WIRAPRANATA',
+    'CHERRYL AURELLIA ONG',
+    'CHLOE VALERIE HALIM',
+    'DARREN TJANDRA HERIJANTO',
+    'DAVIN MIKHELSON SUTANTO',
+    'DEVON GAVRIEL PRAYOGO',
+    'EZEKIEL MACKENZIE SETIAWAN',
+    'GERRARD SKYLER SUTHARIA',
+    'GODWIN STUART MARVELIM',
+    'HANS ANDERSEN JONG',
+    'JAMES BUDIANTO',
+    'KAYLYN ANGWIJAYA IROT',
+    'LIONEL STEFAN LISTIYO',
+    'LOUIS XAVIER ANDERSON',
+    'LOUISA GRACE KATILI',
+    'MICHAEL ALDRICH DARMAWAN',
+    'MICHELLE MADELYN LIE',
+    'MIRELLE EDELYN TJIONG',
+    'REAGAN KELLEN DAYENSON',
+    'SAMANTHA MILENA',
+    'SHARON CHRISTABELLE LILIHATA',
+    'TOM MCKENZIE',
+    'TRYCIA ALENNA NADIENE',
+    'VALERIE LEE SUTJIPTO',
+    'VANESSA GRACE ONGKY WIJAYA',
+    'WILLIAM KEITARO THENARYO'
+  ],
+  '4C': [
+    'ABISATYA JEZZA WIRATAMA',
+    'ALEANDRA JOVETA GUNAWAN',
+    'ALICE TANUWIJAYA',
+    'CELINE HAN MANITIK',
+    'CHRISTOPHER STOIC HENDRIAN',
+    'CLIFFORD XAVIER SUBOWO',
+    'COLIN WELLINGTON CHRISANTIAN',
+    'EMILY ZHUANG',
+    'FAYE ODELIA ISKANDAR',
+    'FINN XAVIERO SUDJINTO',
+    'GILBERT CORNELIUS TANUJAYA',
+    'GILCHRIST JAVIER HENDRAWAN',
+    'GILLIAN SISWANTO WIJAYA',
+    'HANS LIONEL CHRISTOFER',
+    'JACK WINSTON NYO',
+    'JEANI CHRYSTALIN',
+    'JOSHUA OWEN HARIYANTO',
+    'KENZIE GAVRIELO AUSTY',
+    'LEYNA ANNORA VALLERIAN',
+    'MARVEL VICTORY',
+    'MAXIMUS BENEDICTO DA SILVA',
+    'MELVIANO VIRIYANADI PRANBURI',
+    'MICHELLA SELENA WIJAYA',
+    'NICOLE JOCELYN INDARTO',
+    'RAFEILA CHRISTABEL VALENTINA',
+    'REYNE KIMI KOE',
+    'RICHELLE ROSE SHARON ACHIERA',
+    'VALERIE ELEANOR HUTABARAT',
+    'VIOLET ELASYA KOHAR',
+    'WINSTON MANUEL OWEN',
+    'WISELY MACMILLAN HANSEN'
+  ],
+  '4D': [
+    'ADRIELL DOMINIQ IMANU',
+    'ALINE CARLISSA CHANDRA',
+    'BELLINCIA DINATA',
+    'CALEB DOMINIC HARIYANTO',
+    'CALISTA EDELINE KUSUMA',
+    'CHEVARISTO ANTARES KUNCORO',
+    'CONRAD CHRISTOPHER SUJIANTO',
+    'DANIEL CAVERO FONDA',
+    'DERRICK TENDRA HADI',
+    'DEVINA QUINN',
+    'ELAINE GRACE KRISTIAWAN',
+    'ELENA CHEVERLY SUHARTONO',
+    'ELISABELLE QUINN JOEWONO',
+    'ETHAN GEVARIEL RIANTO',
+    'GERALD NATHANAEL PRAYONO',
+    'JENNIFER CECILIA GANI',
+    'JONATHAN CLIFFORD PRAYOGO',
+    'JOYCELYN KEZIA FERLIEM KAWATU',
+    'KANE EUGENE PRAYOGI',
+    'KEANU RICHARDSON TAN',
+    'KENNETH EVANO PRASETIYO',
+    'LUKAS IMANUEL SINATHRYA WIBOWO',
+    'MICHELLE JOYCELYN TANADI',
+    'MIKHAEL SEBASTIAN PRASETYO',
+    'MIKHAYLA ANABELLE BASTIAN',
+    'NOEL LUKE NONDOLESMONO',
+    'RAYNER CYRILO TAURENSIA',
+    'RIVENIA ELVARETA TENDEAN',
+    'VANIA XIOLI PURNOMO',
+    'VICTORIA CHELSEA TEDJAMULIA',
+    'ZARETHA VANIA ORZORA SARAGIH'
+  ],
+  '5A': [
+    'AERILYN BELLVANIA SANTOSO',
+    'ALVIN CHRISTOPHER PRAMONO',
+    'AUDREY NATHANIA LIMANTO',
+    'AUREL VALERIA RUSDY',
+    'CALLISTA HAN',
+    'CYRUS WELLINGTON GUNTUR',
+    'ELENA ADALYN RONDONUWU',
+    'ELIEZER PRAJITNO',
+    'ETHAN ALVARO HALIM',
+    'FEBY FEODORA STEVEN',
+    'GIANLUIGI PRAJITNO',
+    'HELENA TANDY',
+    'HENRIETTE ELEANOR LEONIDAS',
+    'JACE REINHART LAUW',
+    'JASON RICARDO KURNIAWAN',
+    'JOHN SEBASTIAN NYO',
+    'JONATHAN SAMUEL PRABOWO',
+    'JOURDAN MIRACLE LION',
+    'KALE HAMMILTON ANDREAS',
+    'KEIRA KLAVIERA WIJAYA',
+    'KEVIN NATHANAEL KO',
+    'LAURA SYALOM ABIGAIL',
+    'LETICIA FEDORA',
+    'LOGAN ALEXANDER GUNAWAN',
+    'LORRAINE CALLIGENIA FRANSIS',
+    'MATTHEW LOUIS GONDOSISWANTO',
+    'MICHELLE ADELINE TJANDRADJAJA',
+    'NICHIE SANTOSA',
+    'PETER TALATAS',
+    'SEBASTIAN LAORY',
+    'SYDNEY ELFRANDA ELIE',
+    'VALERIE SANTOSO',
+    'VALLENCIA BUDIONO',
+    'WILLY FAITH WIJAYA KAYKATUI'
+  ],
+  '5B': [
+    'AGATHA DUMA NAINGGOLAN',
+    'AILEE ADELINE TAN',
+    'ALEXANDER CHRISTOPHER TANUR',
+    'CHARICE ABIGAIL ONGO',
+    'CLAIRINE RENATA SUHARTONO',
+    'DARREN RAYNER SIDHARTA',
+    'ETHAN EMILIO TEDJO',
+    'GAVRIL HARJONO WIJAYA',
+    'GRACE PUTRI ATRIYA',
+    'GRIFFIN HARJONO WIJAYA',
+    'IAN ATHANASIUS GUNAWAN',
+    'JEANELL VALERY KURNIAWAN',
+    'JEREMY HANS SANTOSO',
+    'JESSALYN NATHANAEL',
+    'KATHERINE GWEN WITJAKSONO',
+    'KEIKO FEODORA WIBOWO',
+    'KENZO IVANDER HALIM',
+    'KEZIA VALERIE HALIM',
+    'LORRAINE HOFFEN MARTINUS',
+    'MADELYN SCARLETT HANDOKO',
+    'MARVELLIO VIRIYANADI PRANBURI',
+    'MAXON NATHANIEL WIBISONO',
+    'MAXX MILAN SUGIHARTO',
+    'MICHAEL HERMANO PAKAN',
+    'MIRABELLE ARCHILLA ANDYANTO',
+    'NATHAN NJOTOPRAJITNO',
+    'NETHANIA HOLY WIDODO',
+    'RACHEL GABRIELLA TANSIL',
+    'RYO ARAYA TRIYANTO',
+    'SAM BEZALIEL CHRISTIANTO',
+    'SHANE EDWARD SUCAHYONO',
+    'SOVIA PUTRI PURWOKO',
+    'VIONA DAVINIA DIANTA KURNIAWAN',
+    'WAHYU PASCAL JULIUS'
+  ],
+  '5C': [
+    'AGATHA AKTIVINA SETYAWAN',
+    'AILEY ALEXSANDRA TJAHYANA',
+    'AINSLIE JOYCE CHRISTIANTO',
+    'ALBERN JOE GUNAWAN',
+    'BELLVANIA CLARITA',
+    'BRYAN SEBASTIAN SANTOSO',
+    'CAITLIN ANNABELLE TANTRAWIRAWAN',
+    'CALLYSTA ELENA WIDJOJO',
+    'CASSIE LYNN WILLIAM',
+    'CLEMENT TJANDRAWINATA',
+    'DAVE IMMANUEL WIBOWO',
+    'EVANDER SEAN IRAWAN',
+    'GRACE OLIVIA RIYANTO',
+    'GRISELDA DARLENE MELVINA',
+    'GWEN MIRACLE SETIAWAN',
+    'HOSEA KENZO WIJAYA',
+    'HUGO BASTIAN CHRISTANTO',
+    'IAN MARVELL LIONO',
+    'JEREMY IVANDER SANJAYA',
+    'JETHRO MANUEL TANUWIDJAJA',
+    'JONATHAN ALDISON SURJADJAJA',
+    'KATHLEEN ELZIRA UTAMA',
+    'KAYLEE QUEEN SOESILO',
+    'MICHELLE KIMBERLY ANGELA MULIANTO',
+    'PRINCESSA CHARLOTTE SUYANTO',
+    'RAYMOND HARRISON WIJAYA',
+    'RENZO HARRISON WIJAYA',
+    'ROLLAND HARRISON WIJAYA',
+    'SEAN PIETER TARIGAN',
+    'VALENCIA QUEEN',
+    'VICTORIA GRACE LI',
+    'WARREN WELLINGTON TAN',
+    'WINSTON WIBOWO',
+    'ZOE MILA'
+  ],
+  '5D': [
+    'ABISAI SHAMA PRAJITNO',
+    'BEN JEREMIAH PRAISE GINTING',
+    'CALEB AXEL',
+    'CATHLEEN CHLOE KURNIAWAN',
+    'CECILIA NATHANIA ANGGONO',
+    'CHEVERLYN SUSANTO',
+    'CLAIRINE FELISA OCTAVIANO',
+    'CYRA SADHA',
+    'DARMSTATER CALLYSTA PATRICIA',
+    'ELYNN COLETTE RAINIER',
+    'EMILY PRIYANKA HARSALIM',
+    'GAVRIEL JANNETO TANOYO',
+    'GEVARIEL BRYAN HUNSAM',
+    'GRACELLA ALICIA NOVADIANTO',
+    'HOPE GAMAREVAND LAKADA',
+    'IMELDA YEMIMA',
+    'ISAAC BILLION CHANDRASA',
+    'JESLYN NATHANIA HUANG',
+    'JOEL GAILHUANG IVEJ',
+    'JONATHAN RICHARD GUNAWAN',
+    'JOYCE FEDORA KARTAWIDJAJA',
+    'KELLEN ALDWIN HUANG',
+    'KIMBERLY MEGAN SUSANTO',
+    'LIONEL KENZIE',
+    'MARCELLIA VIRIYANADI PRANBURI',
+    'MATTHEW ETHAN SISWANTO',
+    'NATHANAEL KEITH WANGSAJAYA',
+    'PIERLUIGI PRAJITNO',
+    'SAMUEL TIMOTHY WAHONO',
+    'SELENIA SETIADINATA',
+    'UBAY HAIKAL SAPUTRA',
+    'VALERIE EMMANUEL TANTORO',
+    'YOHAN SEBASTIAN LIONO'
+  ],
+  '6A': [
+    'AIMEE EMMANUELLA WU',
+    'CALLYSTA NATHANIELA TJIANBAS',
+    'CLARENSYA HARJONO',
+    'DANNY TJANDRA HERIJANTO',
+    'DEWA KETUT RADHIKA DANISWARA DARMAWAN',
+    'EDISON GANITRA GUNAWAN',
+    'EMILY HAN MANITIK',
+    'FANDY FIRMAN KRISTANTO',
+    'FARRELL BASTIAN LIM',
+    'JACOB CHRISTIAN GUNAWAN',
+    'JAVIER STEVE SHEFERLI',
+    'JAYDEN KENT SISWANTO',
+    'JESLYN ANGELINA WIJONO',
+    'JOANNA TAURIEL',
+    'JOCELLA AERILYN MULIADI',
+    'JONATHAN CHRISTIAN SETRADIHARJA',
+    'JOYCE GRACELYN SUTANTO',
+    'KAYLEE AMERIS NUGRAHA',
+    'KEZIA ALENA TAN',
+    'LAURA HADINATA',
+    'LINDSAY WILHELMINA JOEDY',
+    'LIONEL DAVIN KANDARANI',
+    'LOUIS ALEXANDER WIDJAJA',
+    'MATTHEW ETHAN WIBOWO',
+    'NATHAN JOSHUA JANG',
+    'RENDRA JULIAN TANARA',
+    'RUBY ANGELYN',
+    'SAMUEL CHRISTIAN',
+    'SCOTT ALSTON KANTORO',
+    'SELENA JAUWHANNES JAP',
+    'VALENCIA HAN',
+    'VALERIE TITANIA SUWITO',
+    'VICTORIA NATALIE HIDAYAT'
+  ],
+  '6B': [
+    'ALESANDRO EMMANUEL VANDERSON',
+    'ALVINA ARDIANI WIBOWO',
+    'ASHLEY ALEXSANDRA TJAHYANA',
+    'BRYAN IMMANUEL WIBAWA',
+    'CASSIE ATHALIA HOO',
+    'CHERYL DONELIA SUGIHARTONO',
+    'DAVID ISKANDAR',
+    'ERICSSON RICARDO ADJI',
+    'EUGENE CHIELO KUSASIH',
+    'FIONA EUNICE KUANG',
+    'GWEN ELLENA SAMUAL',
+    'JASON BARCA HAMDANI',
+    'JEREMY CHRISTIAN GUNAWAN',
+    'JESLYN CORNELIA',
+    'JILLIAN SARAH SUBAGIYO',
+    'KAREN ZHUANG',
+    'KATHERINE JOYCE ANG',
+    'KAYLEE BEATRICE SANTOSO',
+    'KENNETH EDGAR SUSILO',
+    'KENZO EFFENDY',
+    'LORENZO MICHAEL WIDHARTA PURNOMO',
+    'LOVELIA CHLOE KURNIAWAN',
+    'MADELEINE SCARLETT',
+    'MARCELLINE VOCALISTA GUNAWAN',
+    'MELVIN JASON ANGGARETA',
+    'MICHELLE MACAYLA WIHARDJA',
+    'OCEAN SEBASTIAN WIJAYA',
+    'REBECCA HANNAH SUNARTO',
+    'STEVE JORDAN SOVRIANTO',
+    'THEO RENALDY MATAIR',
+    'VALENZO GIOVINCO HARTANTO',
+    'VICENZO DARRYL YULIANTO'
+  ],
+  '6C': [
+    'ADRINA QARAH WEIDARTA',
+    'AMOS ADHIATMA MAHIRA PUTRA',
+    'ARYA KENDRICK JAYAMANGALA',
+    'ASTON CHRISTIAN TAM',
+    'BETHANY NATHANIA SANTOSO',
+    'BIANCA IVELIA DIAN WILOPO',
+    'CAITHLYN ABIGAIL BUDIONO',
+    'CHELSEA ELEANOR EDDY',
+    'CHRISTABEL VALENCIA KUSUMA',
+    'DIANA LAVINIA OCTOVIANI',
+    'DOMINIQUE IYANNA ISKANDAR',
+    'GABRIEL SERAFINA TANUJAYA',
+    'GRASON STARKAY CASILLAS',
+    'GREECHELLE POO',
+    'HIRO BRADLEY JUNIANTO',
+    'JEFFERSON ALDEN YUDIANTO',
+    'JETHRO EZEKIEL LAUW',
+    'JORDANA JULIE SETIAWAN',
+    'JOSIAH MASON WIJAYA',
+    'KARREN YEH',
+    'KARYNN YEH',
+    'KEANU LORENZO ISKANDAR',
+    'KENICHI JEFFERSON TJEANG',
+    'LOVELYN AMELIA QUENESS',
+    'MATTHEW JOSEPH GUNAWAN',
+    'MICHELLA BELLVANIA JOHAN',
+    'MIKAYLA KRISTANTO',
+    'NICHOLAS ALDRICH HARIJANTO',
+    'NICHOLAS ALEXANDER HARIJANTO',
+    'RODRIGO AUSTIN GUNARSO',
+    'SEAN EVANDER LIE',
+    'THEA ADELAINE NICHOLE'
+  ],
+  '6D': [
+    'ARARYA WISTARA SETIAWAN',
+    'AURORA KEIKO JUNITHA PUTRI DEWI',
+    'BRADLEY EDISON',
+    'CHELSEA CLARIBEL SUJIANTO',
+    'DARREN EMANUEL SETYAWAN',
+    'DEBORA OKTAVIANI GUNTORO',
+    'FAYE JOE TANAYA',
+    'GISELLE CALLIE HADI',
+    'GRACE ELEANOR EDDY',
+    'GRACELYN BELICIA',
+    'GRANDY GAVRIEL YOSUA JONOWIDJOJO',
+    'HENSELLINO ALDEN HENDRATA',
+    'JAMES MALONDA',
+    'JANICE XIOLI PURNOMO',
+    'JENNIFER JOEYVANCHA GAN',
+    'JONATHAN STEFANO WIDYA',
+    'JOSEPH LUKIUS PANDHU PANYULUH',
+    'KENICHI JUDAH ROBYNAEL',
+    'LIEZEL SERAFINATHEDIONO',
+    'MARVEL JORDAN',
+    'MATTHEW WARREN CHANDRA',
+    'MICHAEL TIMOTHY LOUIS',
+    'NIKAYLEEN VALENCIA ANGEL WIJAYA',
+    'OLIVIA SOPHIE PARDOSI',
+    'RENATA GRACE KWENANDAR',
+    'SEAN LAURENT WIJAYA',
+    'SHERIN VENINDA MING',
+    'SOFIA JOSEPHINE TENGGALA',
+    'TAN MICHAEL SANPEI',
+    'VALENTINO MICHAEL WIDJAJA',
+    'WHITNEY IVANIA TEDJO THE',
+    'WILLIAM WIJAYA'
   ]
 };
 
@@ -544,6 +1338,21 @@ function maxTotalPoints() {
 function fmtNum(n) {
   var r = Math.round(n * 100) / 100;
   return String(r).replace('.', DEC_SEP);
+}
+function normalizeMark(t) {
+  var s = String(t == null ? '' : t).trim();
+  if (s === '') return '';
+  if (s === '✓' || s === '✔' || s === '✅' || s === '√' || s === 'v' || s === 'V' || s === 'c' || s === 'C') return MARK_OK;
+  if (s === '✗' || s === '✘' || s === '✖' || s === '❌' || s === '×' || s === 'x' || s === 'X') return MARK_NO;
+  return null;
+}
+function normalizePastedMark(t) {
+  var m = normalizeMark(t);
+  if (m !== null) return m;
+  var s = String(t == null ? '' : t).trim();
+  if (s === '1') return MARK_OK;
+  if (s === '0') return MARK_NO;
+  return s;
 }
 
 /* ---------- Build table ---------- */
@@ -577,8 +1386,8 @@ function buildTable() {
     var off = s === 0 ? 0 : (s === 1 ? MC : MC + FIB);
     for (var i = 1; i <= n; i++) h += '<td class="qn" data-i="' + (off + i - 1) + '">' + i + '</td>';
   });
-  h += '<td colspan="3"></td></tr><tr class="ia"><th class="ia-h" colspan="' + (5 + TOTAL_Q) + '">ITEM ANALYSIS — Total Students Full Credit (✓) / Not Mastered (✗) per Question Number</th></tr>';
-  [['ia-ok', '✓'], ['ia-no', '✗']].forEach(function (x) {
+  h += '<td colspan="3"></td></tr><tr class="ia"><th id="iaHeader" class="ia-h" colspan="' + (5 + TOTAL_Q) + '">ITEM ANALYSIS — Total Students Full Credit (✓) / Not Mastered (✗) per Question Number</th></tr>';
+  [['ia-ok', MARK_OK], ['ia-no', MARK_NO]].forEach(function (x) {
     h += '<tr class="ia ' + x[0] + '"><td class="lab">' + x[1] + '</td><td></td>';
     for (var i = 0; i < TOTAL_Q; i++) h += '<td class="st" data-i="' + i + '"></td>';
     h += '<td colspan="3"></td></tr>';
@@ -608,6 +1417,10 @@ function readPts(key) { try { var p = JSON.parse(lsGet(key)); return ptsValid(p)
 function qcfgFor(cls) { return readFmt(KEY_FMT + '.' + cls) || defaultFmt(cls); }
 function pcfgFor(cls) { return readPts(KEY_PTS + '.' + cls) || defaultPts(cls); }
 function totalQFor(cls) { var c = qcfgFor(cls); return c[0] + c[1] + c[2]; }
+function readGradeMode(cls) {
+  var m = lsGet(KEY_GMODE + '.' + cls) || lsGet(KEY_GMODE);
+  return (m === 'marks' || m === 'points') ? m : 'points';
+}
 
 function applyCfg(cls) {
   var c = qcfgFor(cls), p = pcfgFor(cls);
@@ -623,6 +1436,7 @@ var curClass = (function () {
   return v && Array.prototype.some.call(s.options, function (o) { return o.value === v; }) ? v : '3B';
 })();
 $('classSelect').value = curClass;
+gradeMode = readGradeMode(curClass);
 applyCfg(curClass);
 buildTable();
 
@@ -646,7 +1460,128 @@ function status(t, dirty) {
 }
 function hms() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
 
-/* ---------- Point evaluation & scoring ---------- */
+/* ---------- Grading Mode (Points Mode vs Marks Mode) ---------- */
+var clickTimer = null, cycleOn = lsGet(KEY_CYCLE) !== '0';
+
+function setCycleBtn() {
+  var btn = $('cycleBtn');
+  if (!btn) return;
+  if (gradeMode === 'marks') {
+    btn.textContent = '🖱 Marks: 1×✗ / 2×clear';
+    btn.title = 'In Marks Mode, single-click marks ✗ (or toggles ✓) and double-click clears the mark.';
+    btn.classList.add('active');
+    btn.disabled = true;
+  } else {
+    btn.textContent = '🖱 Click-cycle: ' + (cycleOn ? 'ON' : 'OFF');
+    btn.title = 'Single-click steps max → 0 → 1 → 2 → max. Double-click toggles max.';
+    btn.classList.toggle('active', cycleOn);
+    btn.disabled = false;
+  }
+}
+
+function syncGradeModeUI() {
+  var isMarks = gradeMode === 'marks';
+  document.body.classList.toggle('mode-marks', isMarks);
+  Array.prototype.forEach.call(document.querySelectorAll('#gradeModeSwitch button'), function (b) {
+    b.classList.toggle('active', b.dataset.gmode === gradeMode);
+  });
+  var fb = $('fillBtn');
+  if (fb) {
+    if (isMarks) {
+      fb.textContent = '✅ Fill ✓';
+      fb.title = 'Fill all empty question cells with ✓ (correct)';
+    } else {
+      fb.textContent = '✓ Fill Max';
+      fb.title = "Fill all empty question cells with their section's maximum points";
+    }
+  }
+  var iah = $('iaHeader');
+  if (iah) {
+    iah.textContent = isMarks
+      ? 'ITEM ANALYSIS — Total Students Correct (✓) / Wrong (✗) per Question Number'
+      : 'ITEM ANALYSIS — Total Students Full Credit (✓) / Not Mastered (✗) per Question Number';
+  }
+  setCycleBtn();
+}
+
+function convertCellsForMode(fromMode, toMode) {
+  if (fromMode === toMode) return true;
+  if (toMode === 'marks') {
+    var partialCount = 0;
+    rows.forEach(function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        var t = c.textContent.trim();
+        if (t === '' || normalizeMark(t) !== null) return;
+        var v = parseCellNum(t), max = PTS[c.dataset.section] || 0;
+        if (!isNaN(v) && v > 0 && v < max - 1e-9) partialCount++;
+      });
+    });
+    if (partialCount > 0 && !confirm('Switch to Marks Mode (✅/❌)?\n\n' + partialCount + ' partial-credit cell(s) will be converted to ✗ (wrong). Full-credit cells become ✓ and 0 becomes ✗.')) {
+      return false;
+    }
+    rows.forEach(function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        var t = c.textContent.trim();
+        if (t === '') return;
+        var nm = normalizeMark(t);
+        if (nm !== null) { c.textContent = nm; return; }
+        var v = parseCellNum(t), max = PTS[c.dataset.section] || 0;
+        if (!isNaN(v) && max > 0 && Math.abs(v - max) < 1e-9) c.textContent = MARK_OK;
+        else if (!isNaN(v)) c.textContent = MARK_NO;
+      });
+    });
+  } else {
+    rows.forEach(function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        var t = c.textContent.trim();
+        if (t === '') return;
+        var nm = normalizeMark(t);
+        if (nm === MARK_OK) c.textContent = String(PTS[c.dataset.section]);
+        else if (nm === MARK_NO) c.textContent = '0';
+      });
+    });
+  }
+  return true;
+}
+
+function setGradeMode(mode, convert, save) {
+  if (mode !== 'points' && mode !== 'marks') mode = 'points';
+  if (convert && mode !== gradeMode) {
+    if (!convertCellsForMode(gradeMode, mode)) {
+      syncGradeModeUI();
+      return;
+    }
+  }
+  gradeMode = mode;
+  if (save !== false) {
+    lsSet(KEY_GMODE, gradeMode);
+    lsSet(KEY_GMODE + '.' + curClass, gradeMode);
+  }
+  syncGradeModeUI();
+  recalcAll();
+  if (convert) {
+    saveNow();
+    commit();
+    status(gradeMode === 'marks' ? 'Marks Mode (✅/❌)' : 'Points Mode (123)', false);
+  }
+}
+
+function detectModeFromCells() {
+  var markHits = 0, numHits = 0;
+  rows.forEach(function (tr) {
+    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+      var t = c.textContent.trim();
+      if (!t) return;
+      if (normalizeMark(t) !== null) markHits++;
+      else if (!isNaN(parseCellNum(t))) numHits++;
+    });
+  });
+  if (markHits > 0 && numHits === 0) return 'marks';
+  if (numHits > 0 && markHits === 0) return 'points';
+  return null;
+}
+
+/* ---------- Point & Mark evaluation & scoring ---------- */
 function parseCellNum(t) {
   if (t === '') return NaN;
   var s = t.replace(',', '.');
@@ -659,6 +1594,24 @@ function processCell(c) {
   c.classList.remove('mark-correct', 'mark-wrong', 'mark-partial', 'mark-invalid');
   c.removeAttribute('title');
   if (t === '') return 'empty';
+
+  if (gradeMode === 'marks') {
+    var nm = normalizeMark(t);
+    if (nm === MARK_OK) {
+      if (t !== MARK_OK) c.textContent = MARK_OK;
+      c.classList.add('mark-correct');
+      return 'correct';
+    }
+    if (nm === MARK_NO) {
+      if (t !== MARK_NO) c.textContent = MARK_NO;
+      c.classList.add('mark-wrong');
+      return 'wrong';
+    }
+    c.classList.add('mark-invalid');
+    c.title = 'Marks Mode: Single-click for ✗/✓, double-click to clear (or type v / x)';
+    return 'invalid';
+  }
+
   var v = parseCellNum(t);
   var max = PTS[c.dataset.section] || 0;
   if (isNaN(v) || v < 0 || v > max + 1e-9) {
@@ -713,15 +1666,24 @@ function recalcRow(tr) {
     var t = c.textContent.trim();
     if (t === '') return;
     any = true;
-    var v = parseCellNum(t);
-    if (c.classList.contains('mark-correct')) {
-      ok++;
-      earned += v;
-    } else if (c.classList.contains('mark-partial')) {
-      bad++;
-      earned += v;
+    if (gradeMode === 'marks') {
+      if (c.classList.contains('mark-correct')) {
+        ok++;
+        earned += (PTS[c.dataset.section] || 0);
+      } else {
+        bad++;
+      }
     } else {
-      bad++;
+      var v = parseCellNum(t);
+      if (c.classList.contains('mark-correct')) {
+        ok++;
+        earned += v;
+      } else if (c.classList.contains('mark-partial')) {
+        bad++;
+        earned += v;
+      } else {
+        bad++;
+      }
     }
   });
   var tf = tr.querySelectorAll('td.tf');
@@ -770,6 +1732,8 @@ function saveNow() {
   lsSet(dataKey(curClass), JSON.stringify(editables.map(function (e) { return e.textContent; })));
   lsSet(KEY_FMTD + '.' + curClass, JSON.stringify([MC, FIB, ESSAY]));
   lsSet(KEY_PTS + '.' + curClass, JSON.stringify([PTS.mc, PTS.fib, PTS.essay]));
+  lsSet(KEY_GMODE + '.' + curClass, gradeMode);
+  lsSet(KEY_GMODE, gradeMode);
   status('Saved ' + hms(), false);
 }
 function scheduleSave() {
@@ -778,18 +1742,23 @@ function scheduleSave() {
   saveTimer = setTimeout(saveNow, 500);
 }
 
-function migrateLegacyV5(a, cls, tot) {
+function migrateLegacyV5(a, cls, tot, keepMarks) {
   var S = studentsFor(cls), perOld = tot + 3;
   if (!Array.isArray(a) || a.length !== S * perOld + footDefaults.length) return a;
-  var out = [], r, b, q, v, sec;
+  var out = [], r, b, q, v, sec, nm;
   for (r = 0; r < S; r++) {
     b = r * perOld;
     out.push(a[b]);
     for (q = 0; q < tot; q++) {
       sec = q < MC ? 'mc' : (q < MC + FIB ? 'fib' : 'essay');
       v = String(a[b + 1 + q] == null ? '' : a[b + 1 + q]).trim();
-      if (v === '✓' || v === 'v' || v === 'V') v = String(PTS[sec]);
-      else if (v === 'x' || v === 'X') v = '0';
+      nm = normalizeMark(v);
+      if (keepMarks) {
+        if (nm !== null) v = nm;
+      } else {
+        if (nm === MARK_OK) v = String(PTS[sec]);
+        else if (nm === MARK_NO) v = '0';
+      }
       out.push(v);
     }
   }
@@ -832,13 +1801,23 @@ function restore(cls) {
     if (DEFAULT_ROSTERS[cls] && nameCells.every(function (c) { return !c.textContent.trim(); })) {
       applyDefaultRoster(cls);
     }
+    var detected = detectModeFromCells();
+    if (detected && detected !== gradeMode) {
+      gradeMode = detected;
+      syncGradeModeUI();
+    }
     return true;
   } catch (e) { return false; }
 }
 
 /* ---------- Undo / Redo ---------- */
 var hist = [], hi = -1;
-function snap() { return JSON.stringify(editables.map(function (e) { return e.textContent; })); }
+function snap() {
+  return JSON.stringify({
+    mode: gradeMode,
+    data: editables.map(function (e) { return e.textContent; })
+  });
+}
 function btns() { $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length - 1; }
 function commit() {
   var s = snap();
@@ -848,22 +1827,30 @@ function commit() {
   hi = hist.length - 1; btns();
 }
 function applySnap(i) {
-  var a = JSON.parse(hist[i]);
-  editables.forEach(function (e, k) { e.textContent = a[k]; });
+  var st = JSON.parse(hist[i]);
+  if (st.mode && st.mode !== gradeMode) {
+    gradeMode = st.mode;
+    lsSet(KEY_GMODE, gradeMode);
+    lsSet(KEY_GMODE + '.' + curClass, gradeMode);
+    syncGradeModeUI();
+  }
+  editables.forEach(function (e, k) { e.textContent = st.data[k]; });
   recalcAll(); saveNow(); btns();
 }
 function undo() { commit(); if (hi > 0) { hi--; applySnap(hi); } }
 function redo() { if (hi < hist.length - 1) { hi++; applySnap(hi); } }
 
 /* ---------- Bulk actions ---------- */
-function fillEmptyWithMax() {
+function fillEmptyCells() {
   rows.forEach(function (tr) {
     Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
-      if (c.textContent.trim() === '') c.textContent = String(PTS[c.dataset.section]);
+      if (c.textContent.trim() === '') {
+        c.textContent = gradeMode === 'marks' ? MARK_OK : String(PTS[c.dataset.section]);
+      }
     });
   });
   recalcAll(); saveNow(); commit();
-  status('Filled empty with max');
+  status(gradeMode === 'marks' ? 'Filled empty with ✓' : 'Filled empty with max');
 }
 function clearSaved() {
   if (!confirm('Clear all saved data and reset ' + curClass + ' to its default roster?')) return;
@@ -880,9 +1867,11 @@ function resetAll() {
 function switchClass(cls) {
   saveNow();
   curClass = cls; lsSet(KEY_CLASS, cls); $('classSelect').value = cls;
+  gradeMode = readGradeMode(cls);
   applyCfg(cls);
   hlRow = null; hlCol = -1; hud.style.display = 'none';
   buildTable(); refs(); buildColCells();
+  syncGradeModeUI();
   resetAll();
   var had = restore(cls);
   recalcAll(); hist = []; hi = -1; commit(); btns();
@@ -915,7 +1904,7 @@ function setFormat(f, reset) {
   }
   applyCfg(curClass);
   hlRow = null; hlCol = -1; hud.style.display = 'none';
-  buildTable(); refs(); buildColCells(); resetAll();
+  buildTable(); refs(); buildColCells(); syncGradeModeUI(); resetAll();
   editables.forEach(function (e, i) { if (res.out[i] != null) e.textContent = res.out[i]; });
   recalcAll(); hist = []; hi = -1; commit(); btns(); saveNow();
 }
@@ -924,15 +1913,18 @@ function setPoints(p) {
   if (!ptsValid(p)) { status('Points: 0.5–50', true); syncFmtUI(); return; }
   var oldPts = { mc: PTS.mc, fib: PTS.fib, essay: PTS.essay };
   var newPts = { mc: p[0], fib: p[1], essay: p[2] };
-  var maxHits = 0;
-  rows.forEach(function (tr) {
-    Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
-      var sec = c.dataset.section;
-      var v = parseCellNum(c.textContent.trim());
-      if (!isNaN(v) && Math.abs(v - oldPts[sec]) < 1e-9 && oldPts[sec] !== newPts[sec]) maxHits++;
+  var updateMaxCells = false;
+  if (gradeMode === 'points') {
+    var maxHits = 0;
+    rows.forEach(function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        var sec = c.dataset.section;
+        var v = parseCellNum(c.textContent.trim());
+        if (!isNaN(v) && Math.abs(v - oldPts[sec]) < 1e-9 && oldPts[sec] !== newPts[sec]) maxHits++;
+      });
     });
-  });
-  var updateMaxCells = maxHits > 0 && confirm('Update ' + maxHits + ' existing full-credit cell(s) to the new section max points?');
+    updateMaxCells = maxHits > 0 && confirm('Update ' + maxHits + ' existing full-credit cell(s) to the new section max points?');
+  }
   lsSet(KEY_PTS + '.' + curClass, JSON.stringify(p));
   PTS = newPts;
   if (updateMaxCells) {
@@ -952,9 +1944,10 @@ function setPoints(p) {
 function saveJson() {
   var cls = $('classSelect').value, yr = $('acadYearSelect').value;
   var obj = {
-    app: 'petra5.analysis', version: 6, savedAt: new Date().toISOString(),
+    app: 'petra5.analysis', version: 7, savedAt: new Date().toISOString(),
     class: cls, subject: curSubject, customSubjects: customSubjects.slice(),
-    acadYear: yr, fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
+    acadYear: yr, gradeMode: gradeMode,
+    fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
     teacher: curTeacher, teachers: teachers.slice(), role: $('roleSelect').value,
     data: editables.map(function (e) { return e.textContent; })
   };
@@ -980,15 +1973,22 @@ function loadJson(file) {
       var jp = Array.isArray(o.pts) ? o.pts.map(Number) : null; if (!ptsValid(jp)) jp = null;
       var tot = jf ? jf[0] + jf[1] + jf[2] : totalQFor(target);
       var expected = studentsFor(target) * (tot + 1) + footDefaults.length;
-      if (o.data.length !== expected) o.data = migrateLegacyV5(o.data, target, tot);
+      var importedMode = (o.gradeMode === 'marks' || o.gradeMode === 'points') ? o.gradeMode : null;
+      if (o.data.length !== expected) {
+        o.data = migrateLegacyV5(o.data, target, tot, importedMode === 'marks' || (!importedMode && gradeMode === 'marks'));
+      }
       if (o.data.length !== expected && !confirm('File structure differs (' + o.data.length + ' vs ' + expected + ' fields). Load anyway?')) return;
       if (!confirm('Replace the ' + target + ' form with data from this file?')) return;
       if (typeof o.date === 'string') setDate(o.date, true, false);
       var cfgChanged = false;
       if (jf) { cfgChanged = jf.join() !== qcfgFor(target).join() || (target === curClass && jf.join() !== [MC, FIB, ESSAY].join()); lsSet(KEY_FMT + '.' + target, JSON.stringify(jf)); }
       if (jp) { cfgChanged = cfgChanged || jp.join() !== pcfgFor(target).join(); lsSet(KEY_PTS + '.' + target, JSON.stringify(jp)); }
+      if (importedMode) lsSet(KEY_GMODE + '.' + target, importedMode);
       if (target !== curClass || cfgChanged) switchClass(target);
       editables.forEach(function (e, i) { e.textContent = o.data[i] != null ? String(o.data[i]) : ''; });
+      var finalMode = importedMode || detectModeFromCells() || gradeMode;
+      gradeMode = finalMode;
+      syncGradeModeUI();
       [['acadYearSelect', 'acadYear', KEY_ACAD_YEAR], ['roleSelect', 'role', KEY_ROLE]].forEach(function (x) {
         var sel = $(x[0]);
         if (o[x[1]] && Array.prototype.some.call(sel.options, function (op) { return op.value === o[x[1]] || op.text === o[x[1]]; })) {
@@ -1078,13 +2078,16 @@ function setToolbarMode(mode, save) {
 Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), function (b) {
   b.addEventListener('click', function () { setToolbarMode(b.dataset.mode); });
 });
+Array.prototype.forEach.call(document.querySelectorAll('#gradeModeSwitch button'), function (b) {
+  b.addEventListener('click', function () { setGradeMode(b.dataset.gmode, true, true); });
+});
 Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (b) {
   b.addEventListener('click', function () { setMargins(b.dataset.m, b.dataset.m); });
 });
 $('mxInput').addEventListener('input', function () { setMargins(this.value, my); });
 $('myInput').addEventListener('input', function () { setMargins(mx, this.value); });
 $('gridBtn').addEventListener('click', function () { setGrid(!document.body.classList.contains('show-grid')); });
-$('fillBtn').addEventListener('click', fillEmptyWithMax);
+$('fillBtn').addEventListener('click', fillEmptyCells);
 $('undoBtn').addEventListener('click', undo);
 $('dateInput').addEventListener('change', function () { setDate($('dateInput').value, true, true); });
 $('dateToday').addEventListener('click', function () {
@@ -1161,8 +2164,14 @@ function setHL(td) {
   }
   if (!tr) { hud.style.display = 'none'; return; }
   var nm = tr.querySelector('td.name-cell').textContent.trim();
-  var maxInfo = ci >= 0 ? ' (max ' + fmtNum(PTS[td.dataset.section]) + ' pt)' : '';
-  hud.textContent = 'No ' + tr.cells[0].textContent + ' · ' + (nm || '—') + (ci >= 0 ? ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + maxInfo : '');
+  var qInfo = '';
+  if (ci >= 0) {
+    var ptTxt = fmtNum(PTS[td.dataset.section]) + ' pt';
+    qInfo = gradeMode === 'marks'
+      ? ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + ' (1× click: ✗/✓ · 2× click: clear · ' + ptTxt + ')'
+      : ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + ' (max ' + ptTxt + ')';
+  }
+  hud.textContent = 'No ' + tr.cells[0].textContent + ' · ' + (nm || '—') + qInfo;
   hud.style.display = 'block';
 }
 function hlFromFocus() {
@@ -1180,10 +2189,11 @@ tblEl.addEventListener('focusout', function (e) {
   if (!nx || !tbody.contains(nx)) setHL(null);
 });
 
-/* ---------- Spreadsheet keyboard navigation ---------- */
+/* ---------- Spreadsheet keyboard navigation & Marks Mode shortcuts ---------- */
 function focusCell(td) {
   if (!td || !td.isContentEditable) return;
   td.focus();
+  if (gradeMode === 'marks' && isQ(td)) return;
   var sel = window.getSelection(), r = document.createRange();
   r.selectNodeContents(td);
   sel.removeAllRanges(); sel.addRange(r);
@@ -1205,15 +2215,42 @@ paper.addEventListener('keydown', function (e) {
     return;
   }
   if (!td || td.parentNode.parentNode !== tbody) return;
+
+  /* Quick keyboard marking in Marks Mode */
+  if (gradeMode === 'marks' && isQ(td) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    var kl = e.key.toLowerCase();
+    if (kl === 'x' || e.key === '0' || e.key === '-') {
+      e.preventDefault();
+      setQ(td, MARK_NO);
+      status('Marked ✗ (Wrong)', true);
+      return;
+    }
+    if (kl === 'v' || kl === 'c' || e.key === '1' || e.key === '+') {
+      e.preventDefault();
+      setQ(td, MARK_OK);
+      status('Marked ✓ (Correct)', true);
+      return;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key === ' ') {
+      e.preventDefault();
+      setQ(td, '');
+      status('Mark cleared', true);
+      return;
+    }
+  }
+
   var rIdx = rows.indexOf(td.parentNode), cIdx = td.cellIndex;
   if (e.key === 'ArrowDown' && rIdx + 1 < rows.length) {
     e.preventDefault(); focusCell(rows[rIdx + 1].cells[cIdx]);
   } else if (e.key === 'ArrowUp' && rIdx - 1 >= 0) {
     e.preventDefault(); focusCell(rows[rIdx - 1].cells[cIdx]);
   } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    var sel = window.getSelection();
-    var atEdge = !t.textContent.length || (sel && sel.isCollapsed && ((e.key === 'ArrowLeft' && sel.anchorOffset === 0) || (e.key === 'ArrowRight' && sel.anchorOffset === t.textContent.length)));
-    if (atEdge) {
+    var moveHoriz = gradeMode === 'marks' && isQ(td);
+    if (!moveHoriz) {
+      var sel = window.getSelection();
+      moveHoriz = !t.textContent.length || (sel && sel.isCollapsed && ((e.key === 'ArrowLeft' && sel.anchorOffset === 0) || (e.key === 'ArrowRight' && sel.anchorOffset === t.textContent.length)));
+    }
+    if (moveHoriz) {
       var step = e.key === 'ArrowRight' ? 1 : -1;
       var next = rows[rIdx].cells[cIdx + step];
       if (next && next.isContentEditable) { e.preventDefault(); focusCell(next); }
@@ -1221,53 +2258,70 @@ paper.addEventListener('keydown', function (e) {
   }
 });
 
-/* ---------- Smart Click-Cycle for Point Scoring ---------- */
-var clickTimer = null, cycleOn = lsGet(KEY_CYCLE) !== '0';
+/* ---------- Smart Click & Double-Click (Marks Mode + Points Click-Cycle) ---------- */
 function setQ(c, v) {
-  c.textContent = v; afterEdit(c);
-  var sel = window.getSelection(), r = document.createRange();
-  r.selectNodeContents(c); r.collapse(false);
-  sel.removeAllRanges(); sel.addRange(r);
+  c.textContent = v;
+  afterEdit(c);
+  if (gradeMode !== 'marks') {
+    var sel = window.getSelection(), r = document.createRange();
+    r.selectNodeContents(c); r.collapse(false);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
   scheduleSave(); commit();
 }
-function setCycleBtn() {
-  $('cycleBtn').textContent = '🖱 Click-cycle: ' + (cycleOn ? 'ON' : 'OFF');
-  $('cycleBtn').classList.toggle('active', cycleOn);
-}
 $('cycleBtn').addEventListener('click', function () {
+  if (gradeMode === 'marks') return;
   cycleOn = !cycleOn; lsSet(KEY_CYCLE, cycleOn ? '1' : '0'); setCycleBtn();
 });
-setCycleBtn();
 
 paper.addEventListener('click', function (e) {
   var c = e.target;
-  if (!cycleOn || !isQ(c) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!isQ(c) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (gradeMode !== 'marks' && !cycleOn) return;
   clearTimeout(clickTimer);
   if (e.detail > 1) return;
-  var s = window.getSelection();
-  if (s && !s.isCollapsed) return;
+  if (gradeMode !== 'marks') {
+    var s = window.getSelection();
+    if (s && !s.isCollapsed) return;
+  }
   clickTimer = setTimeout(function () {
-    var max = PTS[c.dataset.section] || 1;
-    var seq = ['0'];
-    for (var p = 1; p < max && p <= 3; p++) seq.push(String(p));
-    if (seq.indexOf(String(max)) < 0) seq.push(String(max));
-    var cur = c.textContent.trim().replace(',', '.');
-    var idx = seq.indexOf(cur);
-    var nv = idx >= 0 ? seq[(idx + 1) % seq.length] : '0';
-    setQ(c, nv);
-    status('Set ' + nv + '/' + fmtNum(max) + ' pt', true);
-  }, 240);
+    if (gradeMode === 'marks') {
+      /* Marks Mode: single click marks wrong (✗), or toggles back to ✓ if already ✗ */
+      var curMark = normalizeMark(c.textContent.trim());
+      var nextMark = (curMark === MARK_NO) ? MARK_OK : MARK_NO;
+      setQ(c, nextMark);
+      status(nextMark === MARK_NO ? 'Marked ✗ (Wrong)' : 'Marked ✓ (Correct)', true);
+    } else {
+      var max = PTS[c.dataset.section] || 1;
+      var seq = ['0'];
+      for (var p = 1; p < max && p <= 3; p++) seq.push(String(p));
+      if (seq.indexOf(String(max)) < 0) seq.push(String(max));
+      var cur = c.textContent.trim().replace(',', '.');
+      var idx = seq.indexOf(cur);
+      var nv = idx >= 0 ? seq[(idx + 1) % seq.length] : '0';
+      setQ(c, nv);
+      status('Set ' + nv + '/' + fmtNum(max) + ' pt', true);
+    }
+  }, 220);
 });
 
 paper.addEventListener('dblclick', function (e) {
   var c = e.target;
   if (!isQ(c)) return;
   clearTimeout(clickTimer);
-  var max = PTS[c.dataset.section] || 1;
-  var v = parseCellNum(c.textContent.trim());
-  var isMax = !isNaN(v) && Math.abs(v - max) < 1e-9;
-  setQ(c, isMax ? '' : String(max));
-  status(isMax ? 'Cleared' : 'Max (' + fmtNum(max) + ' pts)', true);
+  if (gradeMode === 'marks') {
+    /* Marks Mode: double click clears the mark (makes check/cross disappear), or restores ✓ if empty */
+    var cur = c.textContent.trim();
+    var nv = cur === '' ? MARK_OK : '';
+    setQ(c, nv);
+    status(nv === '' ? 'Mark cleared' : 'Marked ✓ (Correct)', true);
+  } else {
+    var max = PTS[c.dataset.section] || 1;
+    var v = parseCellNum(c.textContent.trim());
+    var isMax = !isNaN(v) && Math.abs(v - max) < 1e-9;
+    setQ(c, isMax ? '' : String(max));
+    status(isMax ? 'Cleared' : 'Max (' + fmtNum(max) + ' pts)', true);
+  }
 });
 
 /* ---------- Paste & Copy ---------- */
@@ -1295,7 +2349,8 @@ paper.addEventListener('paste', function (e) {
     for (var ri = 0; ri < grid.length && r0 + ri < rows.length; ri++) {
       var qs = rows[r0 + ri].querySelectorAll('td.q');
       for (var ci = 0; ci < grid[ri].length && c0 + ci < qs.length; ci++) {
-        qs[c0 + ci].textContent = grid[ri][ci].trim();
+        var val = grid[ri][ci].trim();
+        qs[c0 + ci].textContent = gradeMode === 'marks' ? normalizePastedMark(val) : val;
         np++;
       }
     }
@@ -1305,6 +2360,10 @@ paper.addEventListener('paste', function (e) {
     return;
   }
   txt = txt.replace(/[\r\n\t]+/g, ' ').trim();
+  if (isQ(t) && gradeMode === 'marks') {
+    setQ(t, normalizePastedMark(txt));
+    return;
+  }
   document.execCommand('insertText', false, txt);
   if (isQ(t)) setTimeout(function () { afterEdit(t); }, 0);
 });
@@ -1423,7 +2482,36 @@ var DEFAULT_TEACHERS = [
   'Dwi Jatmi, S.Pd.',
   'Adhitsa Widiasputra, S.Pd.',
   'Marcelina Larasati P., S.Pd.',
-  'Christina Senja Puspitasari, S.S'
+  'Christina Senja Puspitasari, S.S',
+  'Nikolaus Kohelet, S.Si. Teol.',
+  'Marline Simangunsong S.PAK.',
+  'B. E. P. Alfius, S.Si. Teol.',
+  'Vriscky A. Papilaya, S.PdK',
+  'Yanuar Reza A. R., S.Pd.',
+  'Ade Octavianus Putra, S.Pd.',
+  'Charissandi Purnomo, S.Pd.',
+  'Novita Agnes Putrislia, S.Pd',
+  'Virginia Leonar Indrayani, S. Pd.',
+  'Novianti Pasuang, S.Pd.',
+  'Elias Armay Galuh, S.Pd',
+  'Dyah Kusumastuti, S.S.',
+  'Eli Kristianawati, S.Pd., M.Psi.',
+  'Liandra Tejo, M.Pd.',
+  'Martha Indriastuti, S.Pd.',
+  'Lita Susanti, S.Pd.',
+  'Eko Misiati, S.Pd.',
+  'Indah Susilowati, S.Pd.',
+  'Evita Galuh Pramesthi, S.Pd.',
+  'Desi Savitri, S.Pd.',
+  'Febiribka Handjojo, S,Pd.',
+  'Henik Riwayati, S.Si.',
+  'Dita Aprilianti, S.Pd',
+  'Veronika Leni Nogo Ledjab, S.Pd.',
+  'Dimas Pamarta Wisnukumara B.M, S. Ds.',
+  'Wiwik Indraswari, S.Pd.',
+  'Robin Yugo Kurniawan, S.Mg.',
+  'Denny Erwan, S.S.',
+  'Eki Cista Setya Budi, S.S'
 ];
 var teachers = [], curTeacher = '';
 function loadTeachers() {
@@ -1448,6 +2536,9 @@ function loadTeachers() {
   if (!Array.isArray(list)) list = [];
   list = list.map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean)
              .filter(function (v, i, a) { return a.indexOf(v) === i; });
+  /* Pick up any names added to DEFAULT_TEACHERS in a newer version of this file,
+     even when a previously saved list already exists in this browser's storage. */
+  DEFAULT_TEACHERS.forEach(function (n) { if (list.indexOf(n) < 0) list.push(n); });
   teachers = list.length ? list : DEFAULT_TEACHERS.slice();
   curTeacher = lsGet(KEY_TEACHER) || '';
   if (teachers.indexOf(curTeacher) < 0) curTeacher = teachers[0];
@@ -1495,6 +2586,7 @@ setMargins(m ? m.mx : 8, m ? m.my : 8, false);
 setGrid(lsGet(KEY_GRID) === '1', false);
 if (lsGet(KEY_DATE)) setDate(lsGet(KEY_DATE), false, false);
 setToolbarMode(lsGet(KEY_TB_MODE) || 'simple', false);
+syncGradeModeUI();
 resetAll();
 var restored = restore(curClass);
 recalcAll();
