@@ -6,35 +6,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @page { size: 330mm 215mm; margin: 0; }
-:root { --mx: 8mm; --my: 8mm; }
+:root { --mx: 8mm; --my: 8mm; --tb-offset: 92px; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; }
 body { background: #3b4048; }
 [contenteditable="true"] { outline: none; }
 [contenteditable="true"]:focus { background: #eef4ff; }
 
-/* ---------- Modern 3-Mode Toolbar ---------- */
+/* ---------- Organized, User-Friendly Toolbar ---------- */
 .toolbar {
   position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 12px; color: #e2e8f0;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
-  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  padding: 7px 11px;
   display: flex; flex-direction: column; gap: 6px;
-  max-width: 98vw;
+  width: max-content; max-width: calc(100vw - 20px);
   transition: padding 0.15s ease;
 }
-.tb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.tb-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+}
+.tb-left, .tb-right {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+}
+
+/* Logical visual groups inside the toolbar */
+.tb-group {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 9px;
+  padding: 2px 5px;
+}
+.tb-group.plain {
+  background: transparent; border-color: transparent; padding: 0;
+}
+
+/* Row 2: Test Setup (Sections + Date) */
+.tb-config-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.tb-config-left, .tb-config-right {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+
+/* Row 3: Dedicated Cheat Mode Strip (only when Cheat Mode is active) */
+.cheat-tools {
+  display: none;
+  align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(219, 39, 119, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+}
+body.cheat-mode .cheat-tools { display: flex; }
+.cheat-tools-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cheat-badge {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  color: #f9a8d4; padding: 0 3px;
+}
+.cheat-hint {
+  font-size: 11px; color: #fbcfe8; opacity: 0.85; white-space: nowrap;
+}
+
+/* Row 4: Advanced Mode Panel */
 .tb-adv-row {
   display: none;
+  align-items: stretch; gap: 7px; flex-wrap: wrap;
   padding-top: 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 .toolbar.mode-advanced .tb-adv-row { display: flex; }
+
+.adv-group {
+  display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 9px;
+  padding: 3px 7px;
+}
+.adv-lbl {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.55px;
+  text-transform: uppercase; color: #94a3b8;
+  margin-right: 3px; white-space: nowrap;
+}
+.adv-sub {
+  font-size: 10.5px; color: #94a3b8; margin-left: 2px;
+}
 
 /* Minimized state */
 .toolbar.mode-minimized {
@@ -42,21 +110,24 @@ body { background: #3b4048; }
   padding: 5px 7px; border-radius: 10px;
 }
 .toolbar.mode-minimized .tb-simple-items,
-.toolbar.mode-minimized .tb-adv-row { display: none !important; }
+.toolbar.mode-minimized .tb-config-row,
+.toolbar.mode-minimized .cheat-tools,
+.toolbar.mode-minimized .tb-adv-row,
+.toolbar.mode-minimized .tb-right { display: none !important; }
 .toolbar.mode-minimized .tb-min-print { display: inline-flex; }
 .tb-min-print { display: none; }
 
 /* Segmented Mode Switcher */
 .seg-control {
   display: inline-flex; align-items: center;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 8px; padding: 2px; gap: 2px;
 }
 .seg-control button {
   font: inherit; font-size: 11px; font-weight: 600;
   color: #94a3b8; background: transparent;
-  border: 0; border-radius: 6px; padding: 4px 8px;
+  border: 0; border-radius: 6px; padding: 4px 9px;
   cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
 }
 .seg-control button:hover { color: #f8fafc; }
@@ -68,23 +139,22 @@ body { background: #3b4048; }
   background: #059669; color: #fff;
 }
 
-.tb-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); margin: 0 2px; flex-shrink: 0; }
-.tb-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #94a3b8; }
+.tb-lbl { font-size: 10.5px; font-weight: 600; color: #94a3b8; white-space: nowrap; }
 
 /* Section Spec Chips (Count × Max Points) */
 .spec-chip {
-  display: inline-flex; align-items: center; gap: 4px; height: 28px;
-  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex; align-items: center; gap: 4px; height: 27px;
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 7px; padding: 0 7px;
 }
-.spec-chip:focus-within { border-color: #60a5fa; background: rgba(59, 130, 246, 0.12); }
+.spec-chip:focus-within { border-color: #60a5fa; background: rgba(59, 130, 246, 0.14); }
 .spec-chip .tag { font-size: 10.5px; font-weight: 700; color: #93c5fd; margin-right: 1px; }
 .spec-chip .sep { color: #64748b; font-size: 11px; }
 .spec-chip .unit { color: #94a3b8; font-size: 10.5px; }
 .spec-chip input {
-  width: 36px; height: 22px; font: inherit; font-size: 12px; font-weight: 600;
-  color: #f8fafc; background: rgba(0, 0, 0, 0.28);
+  width: 34px; height: 21px; font: inherit; font-size: 12px; font-weight: 600;
+  color: #f8fafc; background: rgba(0, 0, 0, 0.3);
   border: 1px solid transparent; border-radius: 4px;
   text-align: center; padding: 0 2px; outline: none;
   font-variant-numeric: tabular-nums;
@@ -96,48 +166,95 @@ body { background: #3b4048; }
   margin: 0;
 }
 .spec-chip input:focus { border-color: #60a5fa; background: rgba(15, 23, 42, 0.85); }
-.spec-chip input.pt { color: #fde68a; width: 38px; }
+.spec-chip input.pt { color: #fde68a; width: 36px; }
 
 /* Toolbar Buttons & Inputs */
 .tb-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  height: 28px; padding: 0 9px; font: inherit; font-size: 11.5px; font-weight: 500;
+  height: 27px; padding: 0 9px; font: inherit; font-size: 11.5px; font-weight: 500;
   color: #e2e8f0; background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 7px;
   cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
 }
-.tb-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.2); }
+.tb-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.22); }
 .tb-btn:disabled { opacity: 0.35; cursor: default; }
 .tb-btn.active { background: rgba(59, 130, 246, 0.28); border-color: #60a5fa; color: #fff; }
-.tb-btn.icon-only { width: 28px; padding: 0; font-size: 13px; }
+.tb-btn.icon-only { width: 27px; padding: 0; font-size: 13px; }
 .tb-btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
 .tb-btn.primary:hover { background: #1d4ed8; }
 .tb-btn.success { background: #059669; border-color: #10b981; color: #fff; font-weight: 600; }
 .tb-btn.success:hover { background: #047857; }
+.tb-btn#cheatModeBtn.active { background: #db2777; border-color: #ec4899; color: #fff; font-weight: 600; }
+.tb-btn#cheatModeBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tb-input.cheat-sel {
+  height: 27px; font-size: 11.5px; font-weight: 500;
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(244, 114, 182, 0.45);
+  color: #fce7f3; padding: 0 7px; cursor: pointer;
+}
+.tb-input.cheat-sel:focus { border-color: #f472b6; }
+.tb-input.cheat-sel option { background: #0f172a; color: #f8fafc; }
+.tb-btn.cheat-rand {
+  background: #be185d;
+  border-color: #f472b6;
+  color: #fff; font-weight: 600;
+}
+.tb-btn.cheat-rand:hover { background: #9d174d; border-color: #f9a8d4; }
+.tb-btn.cheat-unlock {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a; font-weight: 600;
+}
+.tb-btn.cheat-unlock:hover { background: rgba(217, 119, 6, 0.45); color: #fff; }
+
+body.cheat-mode table.scores td.sc { cursor: text; background: #fdf2f8; box-shadow: inset 0 0 0 1.5px #ec4899; }
+body.cheat-mode table.scores tbody td.no { cursor: pointer; user-select: none; -webkit-user-select: none; }
+body.cheat-mode table.scores tbody td.no:hover { background: #fce7f3; color: #9d174d; }
+body.cheat-mode table.scores tbody tr.row-locked td.no {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  box-shadow: inset 0 0 0 1.5px #f59e0b;
+}
+body.cheat-mode table.scores tbody tr.row-locked td.no::after {
+  content: '🔒';
+  font-size: 6.8pt;
+  margin-left: 1px;
+}
+body.cheat-mode table.scores tbody tr.row-locked td.sc {
+  background: #fffbeb;
+  box-shadow: inset 0 0 0 1.5px #f59e0b;
+}
+
 .tb-btn.danger { background: rgba(220, 38, 38, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
 .tb-btn.danger:hover { background: rgba(220, 38, 38, 0.38); color: #fff; }
 .tb-btn#gridBtn.on { background: #eab308; border-color: #facc15; color: #0f172a; font-weight: 600; }
 
 .tb-input {
-  height: 28px; font: inherit; font-size: 11.5px; color: #f8fafc;
+  height: 27px; font: inherit; font-size: 11.5px; color: #f8fafc;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 7px;
   padding: 0 6px; outline: none; color-scheme: dark;
 }
 .tb-input:focus { border-color: #60a5fa; }
-.tb-input.num-sm { width: 46px; text-align: center; padding: 0 3px; font-variant-numeric: tabular-nums; }
-.tb-input.date-in { width: 122px; }
+.tb-input.num-sm { width: 42px; text-align: center; padding: 0 3px; font-variant-numeric: tabular-nums; }
+.tb-input.date-in { width: 120px; }
 
 .tb-pill {
-  display: inline-flex; align-items: center; gap: 5px; height: 28px;
+  display: inline-flex; align-items: center; gap: 5px; height: 27px;
   padding: 0 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
-  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09);
   color: #cbd5e1; white-space: nowrap;
 }
-.tb-pill.max-badge { color: #fde68a; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); }
-.tb-pill.avg-badge { color: #93c5fd; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.25); }
+.tb-pill.max-badge { color: #fde68a; background: rgba(245, 158, 11, 0.13); border-color: rgba(245, 158, 11, 0.28); }
+.tb-pill.avg-badge { color: #93c5fd; background: rgba(59, 130, 246, 0.13); border-color: rgba(59, 130, 246, 0.28); }
 
-.status-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #94a3b8; white-space: nowrap; }
+.status-wrap {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 27px; padding: 0 8px; border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px; color: #94a3b8; white-space: nowrap;
+}
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
 .status-dot.dirty { background: #f59e0b; }
 
@@ -147,11 +264,11 @@ body { background: #3b4048; }
 }
 .paper {
   position: relative; width: 330mm; min-height: 215mm;
-  padding: var(--my) var(--mx); margin: 58px auto 24px;
+  display: flex; flex-direction: column;
+  padding: var(--my) var(--mx); margin: var(--tb-offset) auto 24px;
   box-shadow: 0 6px 28px rgba(0,0,0,.45); background: #fff;
   transition: margin-top 0.15s ease;
 }
-body.tb-advanced .paper { margin-top: 94px; }
 body.tb-minimized .paper { margin-top: 22px; }
 
 .grid-overlay { display: none; position: absolute; top: var(--my); left: var(--mx); right: var(--mx); bottom: var(--my); pointer-events: none; z-index: 50;
@@ -256,7 +373,17 @@ tfoot tr.ia-no td { background: #fdeceb; } tfoot tr.ia-no td.lab { color: #721c2
 tfoot td.st { font-size: 9pt; }
 
 /* Footer & Signature Underlines */
-.footer-grid { display: grid; grid-template-columns: 20mm 20mm 75mm 121mm 78mm; column-gap: 0; row-gap: .8mm; margin-top: 4mm; align-items: start; font-size: 11.5pt; line-height: 1.25; }
+.footer-grid {
+  display: grid;
+  grid-template-columns: 20mm 20mm 69mm 121mm 84mm;
+  column-gap: 0;
+  row-gap: .8mm;
+  margin-top: auto;
+  padding-top: 6mm;
+  align-items: start;
+  font-size: 11.5pt;
+  line-height: 1.25;
+}
 .f-c1 { grid-column: 2; padding-left: 0; white-space: nowrap; overflow: visible; }
 .f-c2 { grid-column: 4; }
 .f-c3 { grid-column: 5; padding-right: 2mm; white-space: nowrap; }
@@ -282,10 +409,29 @@ tfoot td.st { font-size: 9pt; }
   padding-bottom: 1px;
   line-height: 1.15;
 }
+.teacher-sig-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.teacher-mirror {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font: inherit;
+  font-weight: bold;
+  letter-spacing: normal;
+}
 select.teacher-select {
+  display: inline-block;
+  max-width: 100%;
   font: inherit; font-weight: bold; color: inherit;
   border: 0; border-bottom: 1px solid #000;
-  padding: 0 13px 1px 1px; line-height: 1.15;
+  padding: 0 14px 1px 1px; line-height: 1.15;
   background-color: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='6'><path d='M0 0h8L4 6z' fill='%23000'/></svg>");
   background-repeat: no-repeat; background-position: right 2px center;
@@ -304,29 +450,50 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   html, body { width: 330mm; height: 215mm; background: #fff; overflow: hidden; }
   .toolbar, .grid-overlay, #hud, tfoot tr.nr { display: none !important; }
   tr.hl-row td, .hl-col, tr.hl-row td.hl-col { box-shadow: none !important; }
-  .paper { width: 330mm !important; height: 215mm !important; min-height: 0 !important; margin: 0 !important; padding: 3.5mm 6mm !important; box-shadow: none !important; overflow: hidden !important; }
-  .doc-title h1 { font-size: 12pt; }
-  .doc-title h2, select.acad-year-select { font-size: 9.5pt; font-weight: bold; }
+  body.cheat-mode table.scores td.sc,
+  body.cheat-mode table.scores tbody tr.row-locked td.sc { box-shadow: none !important; background: inherit !important; }
+  body.cheat-mode table.scores tbody tr.row-locked td.no { background: #f4f4f4 !important; color: #000 !important; box-shadow: none !important; }
+  body.cheat-mode table.scores tbody tr.row-locked td.no::after { content: none !important; }
+  .paper {
+    width: 330mm !important;
+    height: 215mm !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    padding: 3.5mm 6mm 4mm !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  .doc-title h1 { font-size: 11.5pt; line-height: 1.1; }
+  .doc-title h2, select.acad-year-select { font-size: 9pt; font-weight: bold; line-height: 1.1; }
+  .doc-title h2 { margin-top: 0.5mm; }
   select.acad-year-select, select.class-select, select.subject-select { background-image: none; padding: 0; }
-  select.teacher-select { background-image: none; padding: 0 0 1px 0; }
-  select.role-select { background-image: none; padding: 0; }
-  hr.rule { margin: 1.6mm 0 2mm; }
-  .identity { font-size: 8.5pt; line-height: 1.4; row-gap: 0.9mm; margin-bottom: 2.2mm; }
+  select.teacher-select { background-image: none; padding: 0 0 1px 0; line-height: 1.12; height: auto; vertical-align: baseline; }
+  select.role-select { background-image: none; padding: 0; line-height: 1.12; height: auto; vertical-align: baseline; }
+  hr.rule { margin: 1.2mm 0 1.4mm; }
+  .identity { font-size: 8.5pt; line-height: 1.25; row-gap: 0.5mm; margin-bottom: 1.5mm; }
   table.scores { font-size: 7.5pt; }
   body.mode-marks table.scores td.q { font-size: 8pt; }
   .th-v, .th-qn { font-size: 7.5pt; }
   th.hr3c { font-size: 7pt; }
-  tr.hr1 { height: 4.3mm; } tr.hr2 { height: 4.3mm; } tr.hr3 { height: 3.5mm; } tr.hr4 { height: 4.1mm; }
-  table.scores tbody tr { height: 3.78mm; }
-  body.g3 table.scores tbody tr { height: 4.28mm; }
-  tfoot tr.ia { height: 3.9mm; }
+  tr.hr1 { height: 3.9mm; } tr.hr2 { height: 3.9mm; } tr.hr3 { height: 3.2mm; } tr.hr4 { height: 3.7mm; }
+  table.scores tbody tr { height: 3.45mm; }
+  body.g3 table.scores tbody tr { height: 3.90mm; }
+  tfoot tr.ia { height: 3.5mm; }
   tfoot th.ia-h { font-size: 7.2pt; }
   tfoot td.st { font-size: 7.5pt; }
   table.scores td.name-cell { font-size: 7.3pt !important; padding-left: 1.3mm !important; text-align: left !important; }
-  .footer-grid { font-size: 9.5pt; row-gap: 0.35mm; margin-top: 2mm; line-height: 1.18; }
+  .footer-grid {
+    font-size: 9pt;
+    row-gap: 0.45mm;
+    margin-top: auto !important;
+    padding-top: 4mm !important;
+    line-height: 1.15;
+  }
   .f-c2 .mk { flex-basis: 5mm; width: 5mm; }
   .f-c2 .lbl { flex-basis: 40mm; width: 40mm; }
-  .fill, .fill.sm { width: 11mm; }
+  .fill, .fill.sm { width: 11mm; min-height: 1.05em; }
   .fill.dt { width: 13mm; }
   .fill.auto { width: auto; min-width: 13mm; }
   thead { display: table-header-group; }
@@ -340,27 +507,42 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 <body>
 
 <div class="toolbar mode-simple" id="tb">
-  <!-- Primary Row -->
-  <div class="tb-row">
-    <div class="seg-control" id="modeSwitch" role="group" aria-label="Toolbar view mode">
-      <button type="button" data-mode="simple" class="active" title="Essential scoring & class format controls">Simple</button>
-      <button type="button" data-mode="advanced" title="Presets, margins, grid & JSON backup">Advanced</button>
-      <button type="button" data-mode="minimized" title="Collapse toolbar to corner">Min</button>
-    </div>
-    <button type="button" class="tb-btn primary tb-min-print" id="minPrintBtn" title="Print / Save as PDF">🖨</button>
+  <!-- Row 1: Mode Switcher, Grading Mode, Quick Actions & Output -->
+  <div class="tb-top">
+    <div class="tb-left">
+      <div class="seg-control" id="modeSwitch" role="group" aria-label="Toolbar view mode">
+        <button type="button" data-mode="simple" class="active" title="Standard grading & test setup controls">Simple</button>
+        <button type="button" data-mode="advanced" title="Presets, click behavior, F4 margins & JSON backup">Advanced</button>
+        <button type="button" data-mode="minimized" title="Collapse toolbar to top-right corner">Min</button>
+      </div>
+      <button type="button" class="tb-btn primary tb-min-print" id="minPrintBtn" title="Print / Save as PDF">🖨</button>
 
-    <div class="tb-row tb-simple-items">
-      <span class="tb-sep"></span>
-
-      <!-- Grading Input Mode Toggle: Points Mode vs Marks Mode -->
-      <div class="seg-control grade-switch" id="gradeModeSwitch" role="group" aria-label="Grading input mode">
-        <button type="button" data-gmode="points" class="active" title="Points Mode: Enter numeric points per question">123 Points</button>
-        <button type="button" data-gmode="marks" title="Marks Mode (✅/❌): Single-click for ✗ (wrong), double-click to clear ✓">✅❌ Marks Mode</button>
+      <div class="tb-group tb-simple-items" aria-label="Grading mode">
+        <div class="seg-control grade-switch" id="gradeModeSwitch" role="group" aria-label="Grading input mode">
+          <button type="button" data-gmode="points" class="active" title="Points Mode: Enter numeric points per question">123 Points</button>
+          <button type="button" data-gmode="marks" title="Marks Mode (✅/❌): Single-click for ✗ (wrong), double-click to clear">✅❌ Marks</button>
+        </div>
+        <button type="button" class="tb-btn" id="cheatModeBtn" title="Cheat Mode (Marks Mode only): type or paste target Scores and ✓/✗ marks fill in automatically">🎯 Cheat Mode</button>
       </div>
 
-      <span class="tb-sep"></span>
+      <div class="tb-group tb-simple-items" aria-label="Editing actions">
+        <button type="button" class="tb-btn success" id="fillBtn" title="Fill all empty question cells with their section's maximum points">✓ Fill Max</button>
+        <button type="button" class="tb-btn icon-only" id="undoBtn" title="Undo (Ctrl+Z)">↺</button>
+        <button type="button" class="tb-btn icon-only" id="redoBtn" title="Redo (Ctrl+Y)">↻</button>
+      </div>
+    </div>
 
-      <!-- Section question counts & max points per question -->
+    <div class="tb-right">
+      <span id="avgChip" class="tb-pill avg-badge" title="Class average score and student counts">Avg –</span>
+      <span class="status-wrap"><span class="status-dot" id="statusDot"></span><span id="status">Ready</span></span>
+      <button type="button" class="tb-btn primary" id="printBtn" title="Print or save as F4 PDF">🖨 Print / PDF</button>
+    </div>
+  </div>
+
+  <!-- Row 2: Question Weights & Test Date -->
+  <div class="tb-config-row">
+    <div class="tb-config-left">
+      <span class="tb-lbl">Sections:</span>
       <div class="spec-chip" title="Multiple Choice: Question Count × Max Points per Item">
         <span class="tag">MC</span>
         <input type="number" id="fMC" min="0" max="60" step="1" aria-label="MC question count">
@@ -386,62 +568,67 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
       </div>
 
       <span id="maxPtsChip" class="tb-pill max-badge" title="Total maximum raw points across all sections">Max: 100 pts</span>
+    </div>
 
-      <span class="tb-sep"></span>
-
-      <!-- Test Date (syncs with signature date) -->
+    <div class="tb-config-right">
+      <span class="tb-lbl">Date:</span>
       <input type="date" id="dateInput" class="tb-input date-in" value="2026-09-24" title="Test date (also sets signature date)">
       <button type="button" class="tb-btn" id="dateToday" title="Set both test date and signature date to today">Today</button>
-
-      <span class="tb-sep"></span>
-
-      <!-- Essential Grading Actions -->
-      <button type="button" class="tb-btn success" id="fillBtn" title="Fill all empty question cells with their section's maximum points">✓ Fill Max</button>
-      <button type="button" class="tb-btn icon-only" id="undoBtn" title="Undo (Ctrl+Z)">↺</button>
-      <button type="button" class="tb-btn icon-only" id="redoBtn" title="Redo (Ctrl+Y)">↻</button>
-
-      <span class="tb-sep"></span>
-
-      <!-- Live Summary & Output -->
-      <span id="avgChip" class="tb-pill avg-badge" title="Class average score and student counts">Avg –</span>
-      <span class="status-wrap"><span class="status-dot" id="statusDot"></span><span id="status">Ready</span></span>
-      <button type="button" class="tb-btn primary" id="printBtn" title="Print or save as F4 PDF">🖨 Print / PDF</button>
     </div>
   </div>
 
-  <!-- Secondary Row (Advanced mode) -->
-  <div class="tb-row tb-adv-row">
-    <span class="tb-lbl">Presets</span>
-    <button type="button" class="tb-btn" data-f="25,10,5">25·10·5</button>
-    <button type="button" class="tb-btn" data-f="20,10,5">20·10·5</button>
-    <button type="button" class="tb-btn" data-f="15,10,5">15·10·5</button>
-    <button type="button" class="tb-btn" data-f="15,5,5">15·5·5</button>
-    <button type="button" class="tb-btn" data-f="20,10,0">20·10·0</button>
-    <button type="button" class="tb-btn" id="fmtReset" title="Reset counts & points to this grade's default">↺ Grade Default</button>
+  <!-- Row 3: Dedicated Cheat Mode Controls (visible only when Cheat Mode is ON) -->
+  <div class="cheat-tools" id="cheatTools">
+    <div class="cheat-tools-left">
+      <span class="cheat-badge">🎯 Score Auto-Fill</span>
+      <select id="cheatPatternSelect" class="tb-input cheat-sel" aria-label="Cheat Mode X-mark placement pattern" title="Placement pattern used when pasting/typing scores or clicking Randomize ✗">
+        <option value="realistic" selected>📈 Realistic (Weighted)</option>
+        <option value="random">🎲 Pure Random</option>
+        <option value="clustered">🧩 Topic Streak</option>
+        <option value="even">📏 Even Spread</option>
+      </select>
+      <button type="button" class="tb-btn cheat-rand" id="cheatRandomizeBtn" title="Re-randomize ✗ positions & section splits for all unlocked rows while keeping every student's score unchanged">🎲 Randomize ✗</button>
+      <button type="button" class="tb-btn cheat-unlock" id="cheatUnlockAllBtn" style="display:none" title="Unlock all locked rows so Randomize ✗ includes them again">🔓 Unlock (0)</button>
+    </div>
+    <span class="cheat-hint">Type or paste target scores in <b>SCORE</b> · Click row <b>No</b> to 🔒 lock</span>
+  </div>
 
-    <span class="tb-sep"></span>
+  <!-- Row 4: Advanced Tools (grouped cleanly) -->
+  <div class="tb-adv-row">
+    <div class="adv-group">
+      <span class="adv-lbl">Presets</span>
+      <button type="button" class="tb-btn" data-f="25,10,5">25·10·5</button>
+      <button type="button" class="tb-btn" data-f="20,10,5">20·10·5</button>
+      <button type="button" class="tb-btn" data-f="15,10,5">15·10·5</button>
+      <button type="button" class="tb-btn" data-f="15,5,5">15·5·5</button>
+      <button type="button" class="tb-btn" data-f="20,10,0">20·10·0</button>
+    </div>
 
-    <span class="tb-lbl">Input</span>
-    <button type="button" class="tb-btn" id="cycleBtn" title="Single-click steps max → 0 → 1 → 2 → max. Double-click toggles max.">🖱 Click-cycle: ON</button>
+    <div class="adv-group">
+      <span class="adv-lbl">Input</span>
+      <button type="button" class="tb-btn" id="cycleBtn" title="Single-click steps max → 0 → 1 → 2 → max. Double-click toggles max.">🖱 Click-cycle: ON</button>
+    </div>
 
-    <span class="tb-sep"></span>
+    <div class="adv-group">
+      <span class="adv-lbl">F4 Margins (mm)</span>
+      <button type="button" class="tb-btn" data-m="5">5</button>
+      <button type="button" class="tb-btn" data-m="8">8</button>
+      <button type="button" class="tb-btn" data-m="12">12</button>
+      <button type="button" class="tb-btn" data-m="18">18</button>
+      <span class="adv-sub">X</span>
+      <input type="number" id="mxInput" class="tb-input num-sm" min="0" max="45" step="1" title="Horizontal margin (mm)">
+      <span class="adv-sub">Y</span>
+      <input type="number" id="myInput" class="tb-input num-sm" min="0" max="45" step="1" title="Vertical margin (mm)">
+      <button type="button" class="tb-btn" id="gridBtn" title="Toggle millimeter alignment grid">📐 Grid</button>
+    </div>
 
-    <span class="tb-lbl">Margins (mm)</span>
-    <button type="button" class="tb-btn" data-m="5">5</button>
-    <button type="button" class="tb-btn" data-m="8">8</button>
-    <button type="button" class="tb-btn" data-m="12">12</button>
-    <button type="button" class="tb-btn" data-m="18">18</button>
-    <input type="number" id="mxInput" class="tb-input num-sm" min="0" max="45" step="1" title="Horizontal margin (mm)">
-    <input type="number" id="myInput" class="tb-input num-sm" min="0" max="45" step="1" title="Vertical margin (mm)">
-    <button type="button" class="tb-btn" id="gridBtn" title="Toggle millimeter alignment grid">📐 Grid</button>
-
-    <span class="tb-sep"></span>
-
-    <span class="tb-lbl">Data</span>
-    <button type="button" class="tb-btn" id="saveJsonBtn" title="Download backup JSON file">💾 Export</button>
-    <button type="button" class="tb-btn" id="loadJsonBtn" title="Restore from JSON file">📂 Import</button>
-    <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
-    <button type="button" class="tb-btn danger" id="clearBtn" title="Clear all saved data for this class">🗑 Clear</button>
+    <div class="adv-group">
+      <span class="adv-lbl">Backup</span>
+      <button type="button" class="tb-btn" id="saveJsonBtn" title="Download backup JSON file">💾 Export</button>
+      <button type="button" class="tb-btn" id="loadJsonBtn" title="Restore from JSON file">📂 Import</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+      <button type="button" class="tb-btn danger" id="clearBtn" title="Clear all saved data for this class">🗑 Clear</button>
+    </div>
   </div>
 </div>
 
@@ -479,7 +666,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 
     <div class="f-c1"><span class="sig-name">Theresia Adriana M. P., S.Si., M.M.</span></div>
     <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Remedial :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
-    <div class="f-c3"><select id="teacherSelect" class="teacher-select" title="Nama Guru — choose or add a name"></select></div>
+    <div class="f-c3"><span class="teacher-sig-wrap"><select id="teacherSelect" class="teacher-select" title="Nama Guru — choose or add a name"></select><span id="teacherMirror" class="teacher-mirror" aria-hidden="true"></span></span></div>
 
     <div class="f-c1"><b>Principal</b></div>
     <div class="f-c2 line"><span class="mk">•</span><span class="lbl">Reinforcement :</span><span class="fill sm" contenteditable="true" spellcheck="false"></span><span class="sfx">students, date</span><span class="fill dt" contenteditable="true" spellcheck="false"></span></div>
@@ -493,8 +680,10 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
 
 <script>
 (function () {
-var MC = 20, FIB = 10, ESSAY = 5, STUDENTS = 30, TOTAL_Q = MC + FIB + ESSAY;
-var PTS = { mc: 2, fib: 3, essay: 6 };
+var BASE_FMT = [20, 10, 5];
+var BASE_PTS = [2, 3, 6];
+var MC = BASE_FMT[0], FIB = BASE_FMT[1], ESSAY = BASE_FMT[2], STUDENTS = 30, TOTAL_Q = MC + FIB + ESSAY;
+var PTS = { mc: BASE_PTS[0], fib: BASE_PTS[1], essay: BASE_PTS[2] };
 var PASS_SCORE = 70, DEC_SEP = ',';
 var MARK_OK = '✓', MARK_NO = '✗';
 
@@ -503,9 +692,13 @@ var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins
     KEY_CLASS = 'petra5.analysis.class.v7', KEY_ACAD_YEAR = 'petra5.analysis.acadYear.v6',
     KEY_TEACHERS_LEGACY = 'petra5.analysis.teachers.v6', KEY_TEACHERS = 'petra5.analysis.teachers.v7', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
     KEY_SUBJECTS = 'petra5.analysis.subjects.v1', KEY_SUBJECT = 'petra5.analysis.subject.v1',
-    KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6';
+    KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6',
+    KEY_CHEAT = 'petra5.analysis.cheatMode.v1', KEY_CHEAT_PATTERN = 'petra5.analysis.cheatPattern.v1', KEY_LOCKED = 'petra5.analysis.lockedRows.v1';
 
 var gradeMode = 'points'; // 'points' | 'marks'
+var cheatMode = false; // Cheat Mode: Marks Mode only — paste/type a target Score to auto-fill ✓/✗
+var cheatPattern = 'realistic'; // 'realistic' | 'random' | 'clustered' | 'even'
+var lockedRows = []; // boolean per student row index — locked rows are skipped by Randomize ✗
 
 var DEFAULT_SUBJECT_GROUPS = [
   {
@@ -1396,9 +1589,7 @@ function buildTable() {
   $('scores').innerHTML = h;
 }
 
-/* Default question counts & point weights per grade */
-var QCFG = { '1': [20, 10, 0], '2': [15, 10, 5], '3': [20, 10, 5], '4': [20, 10, 5], '5': [25, 10, 5], '6': [25, 10, 5] };
-var PCFG = { '1': [3, 4, 3], '2': [2, 3, 8], '3': [2, 3, 6], '4': [2, 3, 6], '5': [2, 3, 4], '6': [2, 3, 4] };
+/* Student roster capacity per grade */
 var STUDENTS_BY_GRADE = { '1': 30, '2': 30, '3': 30, '4': 30, '5': 34, '6': 34 };
 
 function gradeOf(cls) { return String(cls).charAt(0); }
@@ -1410,12 +1601,10 @@ function fmtValid(f) {
 function ptsValid(p) {
   return Array.isArray(p) && p.length === 3 && p.every(function (n) { return typeof n === 'number' && !isNaN(n) && n > 0 && n <= 50; });
 }
-function defaultFmt(cls) { return (QCFG[gradeOf(cls)] || QCFG['5']).slice(); }
-function defaultPts(cls) { return (PCFG[gradeOf(cls)] || PCFG['5']).slice(); }
 function readFmt(key) { try { var f = JSON.parse(lsGet(key)); return fmtValid(f) ? f : null; } catch (e) { return null; } }
 function readPts(key) { try { var p = JSON.parse(lsGet(key)); return ptsValid(p) ? p : null; } catch (e) { return null; } }
-function qcfgFor(cls) { return readFmt(KEY_FMT + '.' + cls) || defaultFmt(cls); }
-function pcfgFor(cls) { return readPts(KEY_PTS + '.' + cls) || defaultPts(cls); }
+function qcfgFor(cls) { return readFmt(KEY_FMT + '.' + cls) || [MC, FIB, ESSAY]; }
+function pcfgFor(cls) { return readPts(KEY_PTS + '.' + cls) || [PTS.mc, PTS.fib, PTS.essay]; }
 function totalQFor(cls) { var c = qcfgFor(cls); return c[0] + c[1] + c[2]; }
 function readGradeMode(cls) {
   var m = lsGet(KEY_GMODE + '.' + cls) || lsGet(KEY_GMODE);
@@ -1443,13 +1632,15 @@ buildTable();
 var footDefaults = Array.prototype.map.call(document.querySelectorAll('.footer-grid [contenteditable="true"]'), function (e) { return [e, e.textContent]; });
 var tblEl = $('scores'), editables, tbody, rows, nameCells, scoreCells, okCells, noCells, colCells = [];
 function refs() {
-  editables = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'));
+  editables = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]')).filter(function (e) { return !e.matches('td.sc'); });
   tbody = document.querySelector('#scores tbody');
   rows = Array.prototype.slice.call(tbody.rows);
   nameCells = Array.prototype.slice.call(document.querySelectorAll('td.name-cell'));
   scoreCells = Array.prototype.slice.call(document.querySelectorAll('td.sc'));
   okCells = Array.prototype.slice.call(document.querySelectorAll('tr.ia-ok td.st'));
   noCells = Array.prototype.slice.call(document.querySelectorAll('tr.ia-no td.st'));
+  scoreCells.forEach(function (c) { c.contentEditable = cheatMode ? 'true' : 'false'; });
+  if (typeof syncRowLockUI === 'function') syncRowLockUI();
 }
 refs();
 
@@ -1502,6 +1693,318 @@ function syncGradeModeUI() {
       : 'ITEM ANALYSIS — Total Students Full Credit (✓) / Not Mastered (✗) per Question Number';
   }
   setCycleBtn();
+  var cb = $('cheatModeBtn');
+  if (cb) cb.disabled = !isMarks;
+  if (!isMarks && cheatMode) setCheatMode(false);
+  syncPaperOffset();
+}
+
+var CHEAT_PATTERN_LABELS = {
+  realistic: 'Realistic (Weighted)',
+  random: 'Pure Random',
+  clustered: 'Topic Streak',
+  even: 'Even Spread'
+};
+
+function normalizeCheatPattern(p) {
+  return (p === 'realistic' || p === 'random' || p === 'clustered' || p === 'even') ? p : 'realistic';
+}
+
+function setCheatPattern(p, save) {
+  cheatPattern = normalizeCheatPattern(p);
+  var sel = $('cheatPatternSelect');
+  if (sel) sel.value = cheatPattern;
+  if (save !== false) lsSet(KEY_CHEAT_PATTERN, cheatPattern);
+}
+
+function lockedKey(cls) {
+  return KEY_LOCKED + '.' + cls;
+}
+
+function loadLockedRows(cls) {
+  lockedRows = [];
+  var raw = lsGet(lockedKey(cls));
+  if (!raw) return;
+  try {
+    var arr = JSON.parse(raw);
+    if (Array.isArray(arr)) {
+      arr.forEach(function (idx) {
+        if (Number.isInteger(idx) && idx >= 0 && idx < rows.length) lockedRows[idx] = true;
+      });
+    }
+  } catch (e) {}
+}
+
+function persistLockedRows() {
+  var idxs = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (lockedRows[i]) idxs.push(i);
+  }
+  lsSet(lockedKey(curClass), JSON.stringify(idxs));
+}
+
+function lockedRowCount() {
+  var c = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (lockedRows[i]) c++;
+  }
+  return c;
+}
+
+function syncRowLockUI() {
+  var count = 0;
+  rows.forEach(function (tr, i) {
+    var isLocked = !!lockedRows[i];
+    if (isLocked) count++;
+    tr.classList.toggle('row-locked', isLocked);
+    var noTd = tr.cells[0];
+    if (noTd) {
+      if (cheatMode) {
+        noTd.title = isLocked
+          ? 'Row ' + (i + 1) + ' is LOCKED (skipped by Randomizer). Click to unlock.'
+          : 'Click to lock Row ' + (i + 1) + ' so Randomizer skips it';
+      } else {
+        noTd.removeAttribute('title');
+      }
+    }
+  });
+  var ub = $('cheatUnlockAllBtn');
+  if (ub) {
+    ub.style.display = (cheatMode && count > 0) ? 'inline-flex' : 'none';
+    ub.textContent = '🔓 Unlock (' + count + ')';
+  }
+  syncPaperOffset();
+}
+
+function setRowLocked(rIdx, locked, shouldSave) {
+  if (rIdx < 0 || rIdx >= rows.length) return;
+  var next = !!locked;
+  if (!!lockedRows[rIdx] === next) return;
+  lockedRows[rIdx] = next;
+  syncRowLockUI();
+  if (shouldSave !== false) {
+    persistLockedRows();
+  }
+}
+
+function unlockAllRows() {
+  var had = lockedRowCount();
+  if (!had) return;
+  lockedRows = [];
+  syncRowLockUI();
+  persistLockedRows();
+  commit();
+  status('Unlocked all ' + had + ' row' + (had === 1 ? '' : 's'), false);
+}
+
+function setCheatMode(on, save) {
+  cheatMode = !!on && gradeMode === 'marks';
+  var btn = $('cheatModeBtn');
+  if (btn) {
+    btn.classList.toggle('active', cheatMode);
+    btn.disabled = gradeMode !== 'marks';
+    btn.textContent = cheatMode ? '🎯 Cheat Mode: ON' : '🎯 Cheat Mode';
+  }
+  document.body.classList.toggle('cheat-mode', cheatMode);
+  scoreCells.forEach(function (c) { c.contentEditable = cheatMode ? 'true' : 'false'; });
+  syncRowLockUI();
+  if (save !== false) lsSet(KEY_CHEAT, cheatMode ? '1' : '0');
+  syncPaperOffset();
+}
+
+/* Weighted random sampling without replacement */
+function weightedSampleIndices(weights, k) {
+  var n = weights.length;
+  if (k <= 0) return [];
+  if (k >= n) {
+    var all = [];
+    for (var i = 0; i < n; i++) all.push(i);
+    return all;
+  }
+  var pool = weights.map(function (w, idx) {
+    return { idx: idx, w: Math.max(1e-6, w) };
+  });
+  var chosen = [];
+  for (var step = 0; step < k && pool.length > 0; step++) {
+    var totalW = 0;
+    for (var j = 0; j < pool.length; j++) totalW += pool[j].w;
+    var r = Math.random() * totalW;
+    var pick = pool.length - 1;
+    for (var j2 = 0; j2 < pool.length; j2++) {
+      r -= pool[j2].w;
+      if (r <= 0) { pick = j2; break; }
+    }
+    chosen.push(pool[pick].idx);
+    pool.splice(pick, 1);
+  }
+  return chosen;
+}
+
+/* Choose `w` question indices (0 .. n-1) inside a section according to `pattern` */
+function pickWrongIndices(n, w, secKey, pattern) {
+  if (w <= 0 || n <= 0) return [];
+  if (w >= n) {
+    var all = [];
+    for (var a = 0; a < n; a++) all.push(a);
+    return all;
+  }
+  if (pattern === 'even') {
+    var ev = [];
+    for (var i = 0; i < w; i++) ev.push(Math.floor((i + 0.5) * n / w));
+    return ev;
+  }
+  if (pattern === 'random') {
+    var arr = [];
+    for (var r = 0; r < n; r++) arr.push(r);
+    for (var k = n - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var tmp = arr[k]; arr[k] = arr[j]; arr[j] = tmp;
+    }
+    return arr.slice(0, w);
+  }
+  if (pattern === 'clustered') {
+    var anchor1 = Math.floor(Math.random() * n);
+    var anchor2 = (w >= 3 && n >= 6) ? Math.floor(Math.random() * n) : anchor1;
+    var cWeights = [];
+    for (var ci = 0; ci < n; ci++) {
+      var d = Math.min(Math.abs(ci - anchor1), Math.abs(ci - anchor2));
+      cWeights.push(1 / (1 + 1.8 * d * d) + 0.12);
+    }
+    return weightedSampleIndices(cWeights, w);
+  }
+  /* Default: 'realistic' (Difficulty-Weighted: later questions in each section carry higher error probability) */
+  var rWeights = [];
+  for (var ri = 0; ri < n; ri++) {
+    var t = n > 1 ? (ri / (n - 1)) : 0.5;
+    rWeights.push(0.65 + 2.55 * Math.pow(t, 1.45));
+  }
+  return weightedSampleIndices(rWeights, w);
+}
+
+/* Find all valid per-section wrong (✗) count combinations that achieve the closest
+   possible Score to `target` (0-100), then pick one combination */
+function bestCheatCombo(target, pattern) {
+  var pat = normalizeCheatPattern(pattern || cheatPattern);
+  var maxTot = maxTotalPoints();
+  if (maxTot <= 0) return null;
+  var secs = [];
+  if (MC > 0) secs.push({ key: 'mc', n: MC, p: PTS.mc });
+  if (FIB > 0) secs.push({ key: 'fib', n: FIB, p: PTS.fib });
+  if (ESSAY > 0) secs.push({ key: 'essay', n: ESSAY, p: PTS.essay });
+  if (!secs.length) return null;
+  var minDiff = Infinity;
+  var candidates = [];
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function search(i, wrongs, deduction) {
+    if (i === secs.length) {
+      var score = (maxTot - deduction) / maxTot * 100;
+      var diff = Math.abs(score - target);
+      if (diff < minDiff - 1e-9) {
+        minDiff = diff;
+        candidates = [{ wrongs: wrongs.slice(), totalWrongs: sum(wrongs), score: score }];
+      } else if (Math.abs(diff - minDiff) < 1e-9) {
+        candidates.push({ wrongs: wrongs.slice(), totalWrongs: sum(wrongs), score: score });
+      }
+      return;
+    }
+    var s = secs[i];
+    for (var w = 0; w <= s.n; w++) {
+      wrongs.push(w);
+      search(i + 1, wrongs, deduction + w * s.p);
+      wrongs.pop();
+    }
+  }
+  search(0, [], 0);
+  if (!candidates.length) return null;
+
+  var chosen = candidates[0];
+  if (candidates.length > 1) {
+    if (pat === 'even') {
+      candidates.forEach(function (cand) {
+        if (cand.totalWrongs < chosen.totalWrongs) chosen = cand;
+      });
+    } else if (pat === 'random') {
+      chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
+      var cWeights = candidates.map(function (cand) {
+        var activeSecs = 0;
+        for (var k = 0; k < cand.wrongs.length; k++) {
+          if (cand.wrongs[k] > 0) activeSecs++;
+        }
+        return 1 + 0.65 * activeSecs;
+      });
+      var pickedIdx = weightedSampleIndices(cWeights, 1)[0];
+      chosen = candidates[pickedIdx];
+    }
+  }
+  return { secs: secs, wrongs: chosen.wrongs, score: chosen.score };
+}
+
+function distributeCheatScore(tr, target, pattern) {
+  if (gradeMode !== 'marks') return false;
+  var pat = normalizeCheatPattern(pattern || cheatPattern);
+  target = Math.max(0, Math.min(100, target));
+  var combo = bestCheatCombo(target, pat);
+  if (!combo) return false;
+  var qCells = Array.prototype.slice.call(tr.querySelectorAll('td.q'));
+  qCells.forEach(function (c) { c.textContent = MARK_OK; });
+  combo.secs.forEach(function (s, idx) {
+    var w = combo.wrongs[idx];
+    if (w <= 0) return;
+    var cells = qCells.filter(function (c) { return c.dataset.section === s.key; });
+    var picked = pickWrongIndices(s.n, w, s.key, pat);
+    picked.forEach(function (ix) {
+      if (cells[ix]) cells[ix].textContent = MARK_NO;
+    });
+  });
+  qCells.forEach(processCell);
+  recalcRow(tr);
+  return true;
+}
+
+function randomizeCheatRows() {
+  if (!cheatMode || gradeMode !== 'marks') return;
+  var count = 0, skippedLocked = 0;
+  rows.forEach(function (tr, rIdx) {
+    var raw = tr.querySelector('td.sc').textContent.trim().replace(',', '.');
+    if (raw === '') return;
+    var val = parseFloat(raw);
+    if (isNaN(val)) return;
+    if (lockedRows[rIdx]) {
+      skippedLocked++;
+      return;
+    }
+    if (distributeCheatScore(tr, val, cheatPattern)) count++;
+  });
+  if (count === 0 && skippedLocked === 0) {
+    status('No scored rows yet — paste or type scores into SCORE first', true);
+    return;
+  }
+  if (count === 0 && skippedLocked > 0) {
+    status('All ' + skippedLocked + ' scored row(s) are locked — click No or Unlock to re-randomize', true);
+    return;
+  }
+  updateAnalysis();
+  updateStats();
+  saveNow();
+  commit();
+  var msg = 'Randomized ' + count + ' row' + (count === 1 ? '' : 's') + ' (' + CHEAT_PATTERN_LABELS[cheatPattern] + ')';
+  if (skippedLocked > 0) msg += ' · ' + skippedLocked + ' locked skipped';
+  status(msg, false);
+}
+
+function applyCheatScoreToCell(cell) {
+  var raw = cell.textContent.trim().replace(',', '.');
+  if (raw === '') return;
+  var val = parseFloat(raw);
+  if (isNaN(val)) return;
+  var tr = cell.parentNode;
+  var rIdx = rows.indexOf(tr);
+  if (distributeCheatScore(tr, val, cheatPattern)) {
+    if (rIdx >= 0 && lockedRows[rIdx]) setRowLocked(rIdx, false, true);
+    updateAnalysis(); updateStats();
+    status('Cheat-filled ' + fmtNum(Math.max(0, Math.min(100, val))) + ' for row ' + (rIdx + 1), true);
+  }
 }
 
 function convertCellsForMode(fromMode, toMode) {
@@ -1734,6 +2237,7 @@ function saveNow() {
   lsSet(KEY_PTS + '.' + curClass, JSON.stringify([PTS.mc, PTS.fib, PTS.essay]));
   lsSet(KEY_GMODE + '.' + curClass, gradeMode);
   lsSet(KEY_GMODE, gradeMode);
+  persistLockedRows();
   status('Saved ' + hms(), false);
 }
 function scheduleSave() {
@@ -1813,8 +2317,13 @@ function restore(cls) {
 /* ---------- Undo / Redo ---------- */
 var hist = [], hi = -1;
 function snap() {
+  var idxs = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (lockedRows[i]) idxs.push(i);
+  }
   return JSON.stringify({
     mode: gradeMode,
+    locked: idxs,
     data: editables.map(function (e) { return e.textContent; })
   });
 }
@@ -1835,6 +2344,13 @@ function applySnap(i) {
     syncGradeModeUI();
   }
   editables.forEach(function (e, k) { e.textContent = st.data[k]; });
+  lockedRows = [];
+  if (Array.isArray(st.locked)) {
+    st.locked.forEach(function (idx) {
+      if (Number.isInteger(idx) && idx >= 0 && idx < rows.length) lockedRows[idx] = true;
+    });
+  }
+  syncRowLockUI();
   recalcAll(); saveNow(); btns();
 }
 function undo() { commit(); if (hi > 0) { hi--; applySnap(hi); } }
@@ -1854,7 +2370,12 @@ function fillEmptyCells() {
 }
 function clearSaved() {
   if (!confirm('Clear all saved data and reset ' + curClass + ' to its default roster?')) return;
-  try { localStorage.removeItem(dataKey(curClass)); } catch (e) {}
+  try {
+    localStorage.removeItem(dataKey(curClass));
+    localStorage.removeItem(lockedKey(curClass));
+  } catch (e) {}
+  lockedRows = [];
+  syncRowLockUI();
   resetAll();
   recalcAll(); commit(); status('Cleared', false);
 }
@@ -1870,10 +2391,12 @@ function switchClass(cls) {
   gradeMode = readGradeMode(cls);
   applyCfg(cls);
   hlRow = null; hlCol = -1; hud.style.display = 'none';
+  loadLockedRows(cls);
   buildTable(); refs(); buildColCells();
   syncGradeModeUI();
   resetAll();
   var had = restore(cls);
+  syncRowLockUI();
   recalcAll(); hist = []; hi = -1; commit(); btns();
   status(had ? 'Loaded ' + cls : 'Class ' + cls + ' ready', false);
 }
@@ -1888,20 +2411,13 @@ function syncFmtUI() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) { b.classList.toggle('active', b.dataset.f === cur); });
 }
 
-function setFormat(f, reset) {
+function setFormat(f) {
   if (!fmtValid(f)) { status('Invalid count (1–60)', true); syncFmtUI(); return; }
   var from = [MC, FIB, ESSAY];
-  if (!reset && f.join() === from.join()) return;
+  if (f.join() === from.join()) return;
   var res = remapData(editables.map(function (e) { return e.textContent; }), from, f, STUDENTS);
   if (res.dropped > 0 && !confirm(res.dropped + ' filled cell(s) belong to questions that no longer exist and will be removed. Continue?')) { syncFmtUI(); return; }
-  if (reset) {
-    try {
-      localStorage.removeItem(KEY_FMT + '.' + curClass);
-      localStorage.removeItem(KEY_PTS + '.' + curClass);
-    } catch (e) {}
-  } else {
-    lsSet(KEY_FMT + '.' + curClass, JSON.stringify(f));
-  }
+  lsSet(KEY_FMT + '.' + curClass, JSON.stringify(f));
   applyCfg(curClass);
   hlRow = null; hlCol = -1; hud.style.display = 'none';
   buildTable(); refs(); buildColCells(); syncGradeModeUI(); resetAll();
@@ -1947,6 +2463,8 @@ function saveJson() {
     app: 'petra5.analysis', version: 7, savedAt: new Date().toISOString(),
     class: cls, subject: curSubject, customSubjects: customSubjects.slice(),
     acadYear: yr, gradeMode: gradeMode,
+    cheatPattern: cheatPattern,
+    lockedRows: rows.map(function (_, i) { return lockedRows[i] ? i : -1; }).filter(function (i) { return i >= 0; }),
     fmt: [MC, FIB, ESSAY], pts: [PTS.mc, PTS.fib, PTS.essay], date: $('dateInput').value,
     teacher: curTeacher, teachers: teachers.slice(), role: $('roleSelect').value,
     data: editables.map(function (e) { return e.textContent; })
@@ -1988,7 +2506,16 @@ function loadJson(file) {
       editables.forEach(function (e, i) { e.textContent = o.data[i] != null ? String(o.data[i]) : ''; });
       var finalMode = importedMode || detectModeFromCells() || gradeMode;
       gradeMode = finalMode;
+      if (typeof o.cheatPattern === 'string') setCheatPattern(o.cheatPattern, true);
+      lockedRows = [];
+      if (Array.isArray(o.lockedRows)) {
+        o.lockedRows.forEach(function (idx) {
+          if (Number.isInteger(idx) && idx >= 0 && idx < rows.length) lockedRows[idx] = true;
+        });
+      }
+      persistLockedRows();
       syncGradeModeUI();
+      syncRowLockUI();
       [['acadYearSelect', 'acadYear', KEY_ACAD_YEAR], ['roleSelect', 'role', KEY_ROLE]].forEach(function (x) {
         var sel = $(x[0]);
         if (o[x[1]] && Array.prototype.some.call(sel.options, function (op) { return op.value === o[x[1]] || op.text === o[x[1]]; })) {
@@ -2021,8 +2548,18 @@ function loadJson(file) {
   rd.readAsText(file);
 }
 
-/* ---------- Margins / grid / 3-mode toolbar ---------- */
+/* ---------- Margins / grid / toolbar layout ---------- */
 var MM = 96 / 25.4, mx = 8, my = 8;
+function syncPaperOffset() {
+  var tb = $('tb');
+  if (!tb) return;
+  if (tb.classList.contains('mode-minimized')) {
+    document.documentElement.style.setProperty('--tb-offset', '22px');
+    return;
+  }
+  var h = tb.offsetHeight || 82;
+  document.documentElement.style.setProperty('--tb-offset', (h + 18) + 'px');
+}
 function setMargins(x, y, save) {
   mx = Math.max(0, Math.min(45, +x || 0)); my = Math.max(0, Math.min(45, +y || 0));
   document.documentElement.style.setProperty('--mx', mx + 'mm');
@@ -2072,6 +2609,7 @@ function setToolbarMode(mode, save) {
     b.classList.toggle('active', b.dataset.mode === mode);
   });
   if (save !== false) lsSet(KEY_TB_MODE, mode);
+  syncPaperOffset();
 }
 
 /* ---------- Events ---------- */
@@ -2081,6 +2619,17 @@ Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), fu
 Array.prototype.forEach.call(document.querySelectorAll('#gradeModeSwitch button'), function (b) {
   b.addEventListener('click', function () { setGradeMode(b.dataset.gmode, true, true); });
 });
+$('cheatModeBtn').addEventListener('click', function () {
+  if (gradeMode !== 'marks') return;
+  setCheatMode(!cheatMode);
+  status(cheatMode ? 'Cheat Mode ON — paste/type Score or click 🎲 Randomize ✗' : 'Cheat Mode OFF', false);
+});
+$('cheatPatternSelect').addEventListener('change', function () {
+  setCheatPattern(this.value, true);
+  status('Cheat pattern: ' + CHEAT_PATTERN_LABELS[cheatPattern], false);
+});
+$('cheatRandomizeBtn').addEventListener('click', randomizeCheatRows);
+$('cheatUnlockAllBtn').addEventListener('click', unlockAllRows);
 Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (b) {
   b.addEventListener('click', function () { setMargins(b.dataset.m, b.dataset.m); });
 });
@@ -2103,7 +2652,6 @@ $('dateToday').addEventListener('click', function () {
 Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) {
   b.addEventListener('click', function () { setFormat(b.dataset.f.split(',').map(Number)); });
 });
-$('fmtReset').addEventListener('click', function () { setFormat(defaultFmt(curClass), true); });
 $('redoBtn').addEventListener('click', redo);
 $('clearBtn').addEventListener('click', clearSaved);
 $('saveJsonBtn').addEventListener('click', saveJson);
@@ -2111,10 +2659,26 @@ $('loadJsonBtn').addEventListener('click', function () { $('jsonFile').click(); 
 $('jsonFile').addEventListener('change', function () { loadJson(this.files[0]); this.value = ''; });
 $('printBtn').addEventListener('click', function () { window.print(); });
 $('minPrintBtn').addEventListener('click', function () { window.print(); });
-window.addEventListener('resize', function () { if (document.body.classList.contains('show-grid')) buildGrid(); });
+window.addEventListener('resize', function () {
+  syncPaperOffset();
+  if (document.body.classList.contains('show-grid')) buildGrid();
+});
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(syncPaperOffset).observe($('tb'));
+}
 
 var paper = $('paper');
 function isQ(t) { return t && t.matches && t.matches('td.q'); }
+function autoLockRowFromManualEdit(tr) {
+  if (!cheatMode || gradeMode !== 'marks' || !tr) return false;
+  var rIdx = rows.indexOf(tr);
+  if (rIdx >= 0 && !lockedRows[rIdx]) {
+    setRowLocked(rIdx, true, true);
+    return true;
+  }
+  return false;
+}
+
 function afterEdit(c) {
   processCell(c);
   recalcRow(c.parentNode);
@@ -2128,6 +2692,10 @@ paper.addEventListener('input', function (e) {
 });
 paper.addEventListener('focusout', function (e) {
   if (isQ(e.target)) afterEdit(e.target);
+  var scOut = e.target && e.target.closest ? e.target.closest('td.sc') : null;
+  if (cheatMode && gradeMode === 'marks' && scOut) {
+    applyCheatScoreToCell(scOut);
+  }
   saveNow(); commit();
 });
 tblEl.addEventListener('focusin', function (e) {
@@ -2171,7 +2739,9 @@ function setHL(td) {
       ? ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + ' (1× click: ✗/✓ · 2× click: clear · ' + ptTxt + ')'
       : ' · ' + SEC[td.dataset.section] + ' ' + td.dataset.q + ' (max ' + ptTxt + ')';
   }
-  hud.textContent = 'No ' + tr.cells[0].textContent + ' · ' + (nm || '—') + qInfo;
+  var rIdxHud = rows.indexOf(tr);
+  var lockBadge = (cheatMode && rIdxHud >= 0 && lockedRows[rIdxHud]) ? ' · 🔒 Locked' : '';
+  hud.textContent = 'No ' + tr.cells[0].textContent + ' · ' + (nm || '—') + qInfo + lockBadge;
   hud.style.display = 'block';
 }
 function hlFromFocus() {
@@ -2222,19 +2792,25 @@ paper.addEventListener('keydown', function (e) {
     if (kl === 'x' || e.key === '0' || e.key === '-') {
       e.preventDefault();
       setQ(td, MARK_NO);
-      status('Marked ✗ (Wrong)', true);
+      var lk1 = autoLockRowFromManualEdit(td.parentNode);
+      if (lk1) commit();
+      status(lk1 ? 'Marked ✗ (Wrong) · Row ' + (rows.indexOf(td.parentNode) + 1) + ' locked' : 'Marked ✗ (Wrong)', true);
       return;
     }
     if (kl === 'v' || kl === 'c' || e.key === '1' || e.key === '+') {
       e.preventDefault();
       setQ(td, MARK_OK);
-      status('Marked ✓ (Correct)', true);
+      var lk2 = autoLockRowFromManualEdit(td.parentNode);
+      if (lk2) commit();
+      status(lk2 ? 'Marked ✓ (Correct) · Row ' + (rows.indexOf(td.parentNode) + 1) + ' locked' : 'Marked ✓ (Correct)', true);
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete' || e.key === ' ') {
       e.preventDefault();
       setQ(td, '');
-      status('Mark cleared', true);
+      var lk3 = autoLockRowFromManualEdit(td.parentNode);
+      if (lk3) commit();
+      status(lk3 ? 'Mark cleared · Row ' + (rows.indexOf(td.parentNode) + 1) + ' locked' : 'Mark cleared', true);
       return;
     }
   }
@@ -2275,6 +2851,22 @@ $('cycleBtn').addEventListener('click', function () {
 });
 
 paper.addEventListener('click', function (e) {
+  var noCell = e.target && e.target.closest ? e.target.closest('td.no') : null;
+  if (noCell && noCell.parentNode && noCell.parentNode.parentNode === tbody) {
+    if (cheatMode && gradeMode === 'marks') {
+      var rIdxLock = rows.indexOf(noCell.parentNode);
+      if (rIdxLock >= 0) {
+        var nextLock = !lockedRows[rIdxLock];
+        setRowLocked(rIdxLock, nextLock, true);
+        commit();
+        setHL(noCell);
+        status(nextLock
+          ? ('Row ' + (rIdxLock + 1) + ' locked — Randomizer will skip it')
+          : ('Row ' + (rIdxLock + 1) + ' unlocked'), false);
+      }
+    }
+    return;
+  }
   var c = e.target;
   if (!isQ(c) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
   if (gradeMode !== 'marks' && !cycleOn) return;
@@ -2286,11 +2878,13 @@ paper.addEventListener('click', function (e) {
   }
   clickTimer = setTimeout(function () {
     if (gradeMode === 'marks') {
-      /* Marks Mode: single click marks wrong (✗), or toggles back to ✓ if already ✗ */
       var curMark = normalizeMark(c.textContent.trim());
       var nextMark = (curMark === MARK_NO) ? MARK_OK : MARK_NO;
       setQ(c, nextMark);
-      status(nextMark === MARK_NO ? 'Marked ✗ (Wrong)' : 'Marked ✓ (Correct)', true);
+      var didLock = autoLockRowFromManualEdit(c.parentNode);
+      if (didLock) commit();
+      var baseMsg = nextMark === MARK_NO ? 'Marked ✗ (Wrong)' : 'Marked ✓ (Correct)';
+      status(didLock ? (baseMsg + ' · Row ' + (rows.indexOf(c.parentNode) + 1) + ' locked') : baseMsg, true);
     } else {
       var max = PTS[c.dataset.section] || 1;
       var seq = ['0'];
@@ -2310,11 +2904,13 @@ paper.addEventListener('dblclick', function (e) {
   if (!isQ(c)) return;
   clearTimeout(clickTimer);
   if (gradeMode === 'marks') {
-    /* Marks Mode: double click clears the mark (makes check/cross disappear), or restores ✓ if empty */
     var cur = c.textContent.trim();
     var nv = cur === '' ? MARK_OK : '';
     setQ(c, nv);
-    status(nv === '' ? 'Mark cleared' : 'Marked ✓ (Correct)', true);
+    var didLockDbl = autoLockRowFromManualEdit(c.parentNode);
+    if (didLockDbl) commit();
+    var baseDbl = nv === '' ? 'Mark cleared' : 'Marked ✓ (Correct)';
+    status(didLockDbl ? (baseDbl + ' · Row ' + (rows.indexOf(c.parentNode) + 1) + ' locked') : baseDbl, true);
   } else {
     var max = PTS[c.dataset.section] || 1;
     var v = parseCellNum(c.textContent.trim());
@@ -2330,6 +2926,30 @@ paper.addEventListener('paste', function (e) {
   if (!t || !t.isContentEditable) return;
   var txt = (e.clipboardData || window.clipboardData).getData('text') || '';
   e.preventDefault();
+  var scCell = t.closest ? t.closest('td.sc') : (t.matches && t.matches('td.sc') ? t : null);
+  if (scCell) {
+    if (!cheatMode || gradeMode !== 'marks') {
+      status('Cheat Mode is off — turn it on (Marks Mode only) to paste into Score', true);
+      return;
+    }
+    var scLines = txt.split(/\r\n|\r|\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s !== ''; });
+    var scStart = scoreCells.indexOf(scCell), scN = 0, scBad = 0;
+    if (scStart < 0) { status('Cheat Mode: could not locate that Score cell', true); return; }
+    for (var si = 0; si < scLines.length && scStart + si < rows.length; si++) {
+      var scRaw = scLines[si].split('\t')[0].trim().replace(',', '.');
+      var scVal = parseFloat(scRaw);
+      if (!isNaN(scVal) && distributeCheatScore(rows[scStart + si], scVal, cheatPattern)) {
+        if (lockedRows[scStart + si]) setRowLocked(scStart + si, false, false);
+        scN++;
+      } else scBad++;
+    }
+    updateAnalysis(); updateStats();
+    saveNow(); commit();
+    status(scN > 0
+      ? ('Cheat-filled ' + scN + ' score' + (scN === 1 ? '' : 's') + (scBad ? ' (' + scBad + ' line(s) skipped — not numbers)' : ''))
+      : 'No valid numeric scores found in what was pasted', true);
+    return;
+  }
   if (t.matches('td.name-cell')) {
     var lines = txt.split(/\r\n|\r|\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     var start = nameCells.indexOf(t), n = 0;
@@ -2354,6 +2974,11 @@ paper.addEventListener('paste', function (e) {
         np++;
       }
     }
+    if (cheatMode && gradeMode === 'marks') {
+      for (var rLock = r0; rLock < r0 + grid.length && rLock < rows.length; rLock++) {
+        autoLockRowFromManualEdit(rows[rLock]);
+      }
+    }
     recalcAll();
     saveNow(); commit();
     status('Pasted ' + np + ' cells', false);
@@ -2362,6 +2987,7 @@ paper.addEventListener('paste', function (e) {
   txt = txt.replace(/[\r\n\t]+/g, ' ').trim();
   if (isQ(t) && gradeMode === 'marks') {
     setQ(t, normalizePastedMark(txt));
+    if (autoLockRowFromManualEdit(t.parentNode)) commit();
     return;
   }
   document.execCommand('insertText', false, txt);
@@ -2476,7 +3102,7 @@ $('subjectSelect').addEventListener('change', function () {
 });
 loadSubjects(); renderSubjects();
 
-/* ---------- Teacher name (Nama Guru) ---------- */
+/* ---------- Teacher name (Nama Guru) + Auto-fitting Underline ---------- */
 var DEFAULT_TEACHERS = [
   'Natalius E. Padatu, S.Pd.',
   'Dwi Jatmi, S.Pd.',
@@ -2513,7 +3139,41 @@ var DEFAULT_TEACHERS = [
   'Denny Erwan, S.S.',
   'Eki Cista Setya Budi, S.S'
 ];
-var teachers = [], curTeacher = '';
+var teachers = [], curTeacher = '', isPrinting = false;
+
+function syncTeacherWidth() {
+  var sel = $('teacherSelect'), mirror = $('teacherMirror');
+  if (!sel || !mirror) return;
+  var txt = curTeacher || (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '');
+  mirror.textContent = txt;
+  var textW = mirror.getBoundingClientRect().width;
+  if (textW > 0) {
+    var extra = isPrinting ? 1 : 15;
+    sel.style.width = Math.ceil(textW + extra) + 'px';
+  } else {
+    sel.style.width = 'auto';
+  }
+}
+
+window.addEventListener('beforeprint', function () {
+  isPrinting = true;
+  syncTeacherWidth();
+});
+window.addEventListener('afterprint', function () {
+  isPrinting = false;
+  syncTeacherWidth();
+});
+if (window.matchMedia) {
+  var printMql = window.matchMedia('print');
+  if (printMql && printMql.addEventListener) {
+    printMql.addEventListener('change', function (e) {
+      isPrinting = !!e.matches;
+      syncTeacherWidth();
+    });
+  }
+}
+window.addEventListener('load', syncTeacherWidth);
+
 function loadTeachers() {
   var raw = lsGet(KEY_TEACHERS), list = [];
   if (raw) {
@@ -2536,8 +3196,6 @@ function loadTeachers() {
   if (!Array.isArray(list)) list = [];
   list = list.map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean)
              .filter(function (v, i, a) { return a.indexOf(v) === i; });
-  /* Pick up any names added to DEFAULT_TEACHERS in a newer version of this file,
-     even when a previously saved list already exists in this browser's storage. */
   DEFAULT_TEACHERS.forEach(function (n) { if (list.indexOf(n) < 0) list.push(n); });
   teachers = list.length ? list : DEFAULT_TEACHERS.slice();
   curTeacher = lsGet(KEY_TEACHER) || '';
@@ -2552,6 +3210,7 @@ function renderTeachers() {
   var a = document.createElement('option'); a.value = '__add__'; a.textContent = '＋ Add teacher name…'; sel.appendChild(a);
   var d = document.createElement('option'); d.value = '__del__'; d.textContent = '🗑 Remove this name'; sel.appendChild(d);
   sel.value = curTeacher;
+  syncTeacherWidth();
 }
 $('teacherSelect').addEventListener('change', function () {
   var v = this.value;
@@ -2561,18 +3220,19 @@ $('teacherSelect').addEventListener('change', function () {
       if (teachers.indexOf(n) < 0) teachers.push(n);
       curTeacher = n; persistTeachers(); renderTeachers();
       status('Teacher added', false);
-    } else { this.value = curTeacher; }
+    } else { this.value = curTeacher; syncTeacherWidth(); }
     return;
   }
   if (v === '__del__') {
-    if (teachers.length <= 1) { alert('At least one teacher name must remain in the list.'); this.value = curTeacher; return; }
-    if (!confirm('Remove "' + curTeacher + '" from the list?')) { this.value = curTeacher; return; }
+    if (teachers.length <= 1) { alert('At least one teacher name must remain in the list.'); this.value = curTeacher; syncTeacherWidth(); return; }
+    if (!confirm('Remove "' + curTeacher + '" from the list?')) { this.value = curTeacher; syncTeacherWidth(); return; }
     teachers = teachers.filter(function (x) { return x !== curTeacher; });
     curTeacher = teachers[0]; persistTeachers(); renderTeachers();
     status('Teacher removed', false);
     return;
   }
   curTeacher = v; persistTeachers();
+  syncTeacherWidth();
   status('Teacher updated', false);
 });
 loadTeachers(); renderTeachers();
@@ -2586,10 +3246,16 @@ setMargins(m ? m.mx : 8, m ? m.my : 8, false);
 setGrid(lsGet(KEY_GRID) === '1', false);
 if (lsGet(KEY_DATE)) setDate(lsGet(KEY_DATE), false, false);
 setToolbarMode(lsGet(KEY_TB_MODE) || 'simple', false);
+setCheatPattern(lsGet(KEY_CHEAT_PATTERN) || 'realistic', false);
+loadLockedRows(curClass);
 syncGradeModeUI();
+setCheatMode(lsGet(KEY_CHEAT) === '1', false);
 resetAll();
 var restored = restore(curClass);
+syncRowLockUI();
 recalcAll();
+syncTeacherWidth();
+syncPaperOffset();
 commit();
 status(restored ? 'Draft restored (' + curClass + ')' : 'Class ' + curClass + ' ready', false);
 })();
