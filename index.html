@@ -498,6 +498,11 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   .fill.auto { width: auto; min-width: 13mm; }
   thead { display: table-header-group; }
   tr { page-break-inside: avoid; break-inside: avoid; }
+  /* Safari / WebKit hardening: it ignores @page size and rounds page heights differently,
+     so leave ~1.4 mm of slack to guarantee a single page (no blank 2nd sheet) and keep the sheet unsplit. */
+  html.is-safari, html.is-safari body { height: 213.6mm !important; }
+  html.is-safari .paper { height: 213.6mm !important; break-after: avoid; page-break-after: avoid; break-inside: avoid; page-break-inside: avoid; }
+  html.is-safari body { -webkit-print-color-adjust: exact; }
   [contenteditable="true"]:focus { background: transparent !important; }
   tr.active-row td { outline: none !important; }
   tr.active-row td.no { background: #f4f4f4 !important; color: #000 !important; }
@@ -522,7 +527,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
           <button type="button" data-gmode="points" class="active" title="Points Mode: Enter numeric points per question">123 Points</button>
           <button type="button" data-gmode="marks" title="Marks Mode (✅/❌): Single-click for ✗ (wrong), double-click to clear">✅❌ Marks</button>
         </div>
-        <button type="button" class="tb-btn" id="cheatModeBtn" title="Cheat Mode (Marks Mode only): type or paste target Scores and ✓/✗ marks fill in automatically">🎯 Cheat Mode</button>
+        <button type="button" class="tb-btn" id="cheatModeBtn" title="Cheat Mode: type or paste target Scores and the cells fill in automatically — ✓/✗ marks in Marks Mode, point values (per the Sections setup) in 123 Points Mode">🎯 Cheat Mode</button>
       </div>
 
       <div class="tb-group tb-simple-items" aria-label="Editing actions">
@@ -535,7 +540,9 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
     <div class="tb-right">
       <span id="avgChip" class="tb-pill avg-badge" title="Class average score and student counts">Avg –</span>
       <span class="status-wrap"><span class="status-dot" id="statusDot"></span><span id="status">Ready</span></span>
-      <button type="button" class="tb-btn primary" id="printBtn" title="Print or save as F4 PDF">🖨 Print / PDF</button>
+      <button type="button" class="tb-btn" id="copyScoresBtn" title="Copy every student's Score value (one per line) to the clipboard, ready to paste elsewhere">📋 Copy Scores</button>
+      <button type="button" class="tb-btn" id="pdfBtn" title="Save an exact F4 landscape (330 × 215 mm) PDF directly — no print dialog, identical in Safari, Chrome and Edge">📄 Save PDF</button>
+      <button type="button" class="tb-btn primary" id="printBtn" title="Open the print dialog (F4 landscape). In Safari choose Paper Size F4 / Custom 330×215 mm and Scale 100% — or use 📄 Save PDF for a guaranteed exact file">🖨 Print / PDF</button>
     </div>
   </div>
 
@@ -581,13 +588,13 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   <div class="cheat-tools" id="cheatTools">
     <div class="cheat-tools-left">
       <span class="cheat-badge">🎯 Score Auto-Fill</span>
-      <select id="cheatPatternSelect" class="tb-input cheat-sel" aria-label="Cheat Mode X-mark placement pattern" title="Placement pattern used when pasting/typing scores or clicking Randomize ✗">
+      <select id="cheatPatternSelect" class="tb-input cheat-sel" aria-label="Cheat Mode X-mark placement pattern" title="Placement pattern used when pasting/typing scores or clicking Randomize">
         <option value="realistic" selected>📈 Realistic (Weighted)</option>
         <option value="random">🎲 Pure Random</option>
         <option value="clustered">🧩 Topic Streak</option>
         <option value="even">📏 Even Spread</option>
       </select>
-      <button type="button" class="tb-btn cheat-rand" id="cheatRandomizeBtn" title="Re-randomize ✗ positions & section splits for all unlocked rows while keeping every student's score unchanged">🎲 Randomize ✗</button>
+      <button type="button" class="tb-btn cheat-rand" id="cheatRandomizeBtn" title="Re-randomize wrong-answer positions & section splits for all unlocked rows while keeping every student's score unchanged">🎲 Randomize ✗</button>
       <button type="button" class="tb-btn cheat-unlock" id="cheatUnlockAllBtn" style="display:none" title="Unlock all locked rows so Randomize ✗ includes them again">🔓 Unlock (0)</button>
     </div>
     <span class="cheat-hint">Type or paste target scores in <b>SCORE</b> · Click row <b>No</b> to 🔒 lock</span>
@@ -635,7 +642,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
       <span class="adv-lbl">Backup</span>
       <button type="button" class="tb-btn" id="saveJsonBtn" title="Download backup JSON file">💾 Export</button>
       <button type="button" class="tb-btn" id="loadJsonBtn" title="Restore from JSON file">📂 Import</button>
-      <button type="button" class="tb-btn success" id="exportXlsBtn" title="Download the current class's scores as an Excel (.xls) file">📊 Excel</button>
+      <button type="button" class="tb-btn success" id="exportXlsBtn" title="Download the sheet as a formatted Excel (.xlsx) file — same layout, colours and merged headers as the printed page">📊 Excel</button>
       <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
       <button type="button" class="tb-btn danger" id="clearBtn" title="Clear all saved data for this class">🗑 Clear</button>
     </div>
@@ -707,7 +714,7 @@ var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins
     KEY_FOOTER_SCALE = 'petra5.analysis.footerScale.v1';
 
 var gradeMode = 'points'; // 'points' | 'marks'
-var cheatMode = false; // Cheat Mode: Marks Mode only — paste/type a target Score to auto-fill ✓/✗
+var cheatMode = false; // Cheat Mode (both modes): paste/type a target Score to auto-fill ✓/✗ (Marks) or point values (123 Points)
 var cheatPattern = 'realistic'; // 'realistic' | 'random' | 'clustered' | 'even'
 var lockedRows = []; // boolean per student row index — locked rows are skipped by Randomize ✗
 
@@ -1705,8 +1712,9 @@ function syncGradeModeUI() {
   }
   setCycleBtn();
   var cb = $('cheatModeBtn');
-  if (cb) cb.disabled = !isMarks;
-  if (!isMarks && cheatMode) setCheatMode(false);
+  if (cb) cb.disabled = false;
+  var rb = $('cheatRandomizeBtn');
+  if (rb) rb.textContent = isMarks ? '🎲 Randomize ✗' : '🎲 Randomize 0';
   syncPaperOffset();
 }
 
@@ -1809,11 +1817,11 @@ function unlockAllRows() {
 }
 
 function setCheatMode(on, save) {
-  cheatMode = !!on && gradeMode === 'marks';
+  cheatMode = !!on;
   var btn = $('cheatModeBtn');
   if (btn) {
     btn.classList.toggle('active', cheatMode);
-    btn.disabled = gradeMode !== 'marks';
+    btn.disabled = false;
     btn.textContent = cheatMode ? '🎯 Cheat Mode: ON' : '🎯 Cheat Mode';
   }
   document.body.classList.toggle('cheat-mode', cheatMode);
@@ -1962,13 +1970,17 @@ function bestCheatCombo(target, pattern) {
 }
 
 function distributeCheatScore(tr, target, pattern) {
-  if (gradeMode !== 'marks') return false;
   var pat = normalizeCheatPattern(pattern || cheatPattern);
   target = Math.max(0, Math.min(100, target));
   var combo = bestCheatCombo(target, pat);
   if (!combo) return false;
   var qCells = Array.prototype.slice.call(tr.querySelectorAll('td.q'));
-  qCells.forEach(function (c) { c.textContent = MARK_OK; });
+  var isMarksMode = gradeMode === 'marks';
+  // Marks Mode writes ✓ / ✗; 123 Points Mode writes the real point values
+  // taken from the Sections setup in the toolbar (full = section max, wrong = 0).
+  qCells.forEach(function (c) {
+    c.textContent = isMarksMode ? MARK_OK : fmtNum(PTS[c.dataset.section] || 0);
+  });
   combo.secs.forEach(function (s, idx) {
     var pick = combo.picks[idx];
     var touched = pick.fw + pick.hw;
@@ -1977,7 +1989,7 @@ function distributeCheatScore(tr, target, pattern) {
     var picked = pickWrongIndices(s.n, touched, s.key, pat);
     picked.forEach(function (ix, k) {
       if (!cells[ix]) return;
-      cells[ix].textContent = (k < pick.fw) ? MARK_NO : fmtNum(s.p / 2);
+      cells[ix].textContent = (k < pick.fw) ? (isMarksMode ? MARK_NO : '0') : fmtNum(s.p / 2);
     });
   });
   qCells.forEach(processCell);
@@ -1986,7 +1998,7 @@ function distributeCheatScore(tr, target, pattern) {
 }
 
 function randomizeCheatRows() {
-  if (!cheatMode || gradeMode !== 'marks') return;
+  if (!cheatMode) return;
   var count = 0, skippedLocked = 0;
   rows.forEach(function (tr, rIdx) {
     var raw = tr.querySelector('td.sc').textContent.trim().replace(',', '.');
@@ -2527,65 +2539,368 @@ function saveJson() {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   status('Exported ' + hms(), false);
 }
-function exportXls() {
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  var cls = $('classSelect').value, yr = $('acadYearSelect').value;
-  var qLabels = [], i;
-  for (i = 1; i <= MC; i++) qLabels.push('MC' + i);
-  for (i = 1; i <= FIB; i++) qLabels.push('FIB' + i);
-  for (i = 1; i <= ESSAY; i++) qLabels.push('ESSAY' + i);
-  var cols = qLabels.length + 5;
+/* ---------- Print-faithful sheet model ----------
+   ONE layout (in millimetres, mirroring the @media print rules for the F4 landscape sheet)
+   feeds both the Excel (.xlsx) export and the direct "Save PDF" button, so
+   the Excel file, the PDF and the printed page always agree. */
+var PG = { w: 330, h: 215, l: 6, t: 3.5, b: 4 };
+var AFM_R = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+var AFM_B = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+var MARKS = { '\u2713': 1, '\u2717': 1 };
+var CP1252 = { 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x2019: 0x92, 0x2018: 0x91, 0x201C: 0x93, 0x201D: 0x94, 0x2026: 0x85, 0x20AC: 0x80 };
 
-  var h = '<table border="1" cellspacing="0">';
-  h += '<tr><td colspan="' + cols + '"><b>ANALYSIS OF TEST RESULTS \u2014 PETRA 5 PRIMARY SCHOOL</b></td></tr>';
-  h += '<tr><td><b>Subject</b></td><td>' + esc(curSubject) + '</td><td><b>Class</b></td><td>' + esc(cls) + '</td><td><b>Academic Year</b></td><td colspan="' + Math.max(1, cols - 5) + '">' + esc(yr) + '</td></tr>';
-  h += '<tr><td><b>Date</b></td><td>' + esc($('dateTxt').textContent.trim()) + '</td><td><b>No. of Questions</b></td><td colspan="' + Math.max(1, cols - 3) + '">' + TOTAL_Q + '</td></tr>';
-  h += '<tr><td colspan="' + cols + '"></td></tr>';
+function S() { var o = {}, i, k; for (i = 0; i < arguments.length; i++) { if (arguments[i]) for (k in arguments[i]) o[k] = arguments[i][k]; } return o; }
+var BOX = { bl: 'thin', br: 'thin', bt: 'thin', bb: 'thin' };
+function mm2pt(v) { return v * 72 / 25.4; }
+function mm2px(v) { return v * 96 / 25.4; }
+function numOrText(t) {
+  t = String(t == null ? '' : t).trim();
+  if (/^-?\d+([.,]\d+)?$/.test(t)) return parseFloat(t.replace(',', '.'));
+  return t;
+}
 
-  h += '<tr><th>No</th><th>Student Name</th>';
-  qLabels.forEach(function (l) { h += '<th>' + esc(l) + '</th>'; });
-  h += '<th>True</th><th>False</th><th>Score</th></tr>';
+function buildSheetModel() {
+  var TQ = TOTAL_Q, isMarks = gradeMode === 'marks', i;
+  var fs = parseFloat(document.documentElement.style.getPropertyValue('--footer-scale')) || 1;
+  var nCols = 2 + TQ + 3, colW = [6.5, 56], cx = [0], rowH = [], items = [];
+  for (i = 0; i < TQ; i++) colW.push(232 / TQ);
+  colW.push(7, 7, 9.5);
+  colW.forEach(function (w) { cx.push(cx[cx.length - 1] + w); });
 
-  rows.forEach(function (tr) {
-    var no = tr.querySelector('td.no').textContent.trim();
-    var name = tr.querySelector('td.name-cell').textContent.trim();
-    var qCells = tr.querySelectorAll('td.q');
-    var tfCells = tr.querySelectorAll('td.tf');
-    var sc = tr.querySelector('td.sc').textContent.trim();
-    if (!name && !sc) return; // skip fully blank rows
-    h += '<tr><td>' + esc(no) + '</td><td>' + esc(name) + '</td>';
-    Array.prototype.forEach.call(qCells, function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
-    h += '<td>' + esc(tfCells[0].textContent.trim()) + '</td><td>' + esc(tfCells[1].textContent.trim()) + '</td><td>' + esc(sc) + '</td></tr>';
+  function addRow(h) { rowH.push(h); return rowH.length - 1; }
+  function put(r1, r2, c1, c2, t, st, ex) {
+    items.push({ r1: r1, r2: r2, c1: c1, c2: c2, t: t == null ? '' : String(t), st: st || {},
+      x0: ex ? ex[0] : cx[c1], x1: ex ? ex[1] : cx[c2 + 1] });
+  }
+  function colAt(x) { var k = 0; while (k < nCols - 1 && cx[k + 1] <= x) k++; return k; }
+  function spanFor(x0, x1, minStart) {
+    var a = Math.max(minStart, colAt(x0)), b = a;
+    while (b + 1 < nCols && (cx[b + 1] + cx[b + 2]) / 2 < x1) b++;
+    return [a, b];
+  }
+  /* Lay boxes (widths in mm) left→right from x0 on row r; returns the first free column. */
+  function flow(r, x0, ms, list) {
+    var x = x0;
+    list.forEach(function (it) {
+      var sp = spanFor(x, x + it.w, ms), st = S({ sz: it.sz, h: it.h || 'left' }, it.st);
+      if (st.h === 'left' && sp[0] === colAt(x)) st.ind = Math.max(0, x - cx[sp[0]]);
+      put(r, r, sp[0], sp[1], it.t, st, [x, x + it.w]);
+      ms = sp[1] + 1; x += it.w;
+    });
+    return ms;
+  }
+
+  /* ----- Title block ----- */
+  var yr = $('acadYearSelect').value, cls = $('classSelect').value, r;
+  r = addRow(4.46); put(r, r, 0, nCols - 1, 'ANALYSIS OF TEST RESULTS PETRA 5 PRIMARY SCHOOL', { sz: 11.5, b: 1, h: 'center' });
+  r = addRow(3.99); put(r, r, 0, nCols - 1, 'ACADEMIC YEAR: ' + yr.toUpperCase(), { sz: 9, b: 1, h: 'center' });
+  r = addRow(1.73); put(r, r, 0, nCols - 1, '', { bb: 'medium' });
+  addRow(1.4);
+
+  /* ----- Identity block (two columns, dotted fill lines) ----- */
+  function idRow(h, a, b) {
+    var rr = addRow(h), ms = 0;
+    [a, b].forEach(function (blk) {
+      var sz = 8.5, x = blk.x;
+      ms = flow(rr, x, ms, [
+        { w: blk.lw, t: blk.label, sz: sz, st: { b: 1 } },
+        { w: 3, t: ':', sz: sz, h: 'center', st: { b: 1 } },
+        { w: 154 - blk.lw - 3, t: blk.val, sz: sz, st: { b: 1, bb: 'dotted', pad: 1 } }
+      ]);
+    });
+  }
+  idRow(4.25, { x: 0, lw: 35, label: 'SUBJECT', val: curSubject }, { x: 164, lw: 45, label: 'NUMBER OF QUESTIONS', val: TQ });
+  idRow(3.75, { x: 0, lw: 35, label: 'CLASS / SEMESTER', val: cls }, { x: 164, lw: 45, label: 'DAY / DATE', val: $('dateTxt').textContent.trim() });
+  addRow(1.5);
+
+  /* ----- Table header (4 rows) ----- */
+  var H = { sz: 7.5, b: 1, bg: 'E4E4E4', h: 'center' };
+  var h1 = addRow(3.9), h2 = addRow(3.9), h3 = addRow(3.2), h4 = addRow(3.7);
+  put(h1, h4, 0, 0, 'No', S(BOX, H));
+  put(h1, h4, 1, 1, 'Student Name', S(BOX, H));
+  put(h1, h1, 2, 1 + TQ, 'CONCEPT OF MASTERING', S(BOX, H));
+  ['TRUE', 'FALSE', 'SCORE'].forEach(function (t, k) { put(h1, h4, 2 + TQ + k, 2 + TQ + k, t, S(BOX, H, { rot: 180 })); });
+  var off = 2;
+  [[MC, 'Multiple Choice'], [FIB, 'Fill in the Blank'], [ESSAY, 'Essay']].forEach(function (s) {
+    if (s[0] <= 0) return;
+    put(h2, h2, off, off + s[0] - 1, s[1], S(BOX, H));
+    put(h3, h3, off, off + s[0] - 1, 'Number', S(BOX, H, { sz: 7 }));
+    for (var q = 1; q <= s[0]; q++) put(h4, h4, off + q - 1, off + q - 1, q, S(BOX, H, { rot: 45 }));
+    off += s[0];
   });
 
-  h += '<tr><td colspan="2"><b>\u2713 Full Credit (count)</b></td>';
-  okCells.forEach(function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
-  h += '<td colspan="3"></td></tr>';
-  h += '<tr><td colspan="2"><b>\u2717 Not Mastered (count)</b></td>';
-  noCells.forEach(function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
-  h += '<td colspan="3"></td></tr>';
+  /* ----- Student rows ----- */
+  var bodyH = STUDENTS === 30 ? 3.9 : 3.45, qsz = isMarks ? 8 : 7.5, LOW = 'E9E3F7';
+  rows.forEach(function (tr) {
+    var rr = addRow(bodyH), td = tr.cells, low = tr.classList.contains('low'), c;
+    put(rr, rr, 0, 0, td[0].textContent.trim(), S(BOX, { sz: 7.5, b: 1, h: 'center', bg: low ? LOW : 'F4F4F4' }));
+    put(rr, rr, 1, 1, td[1].textContent.trim(), S(BOX, { sz: 7.3, h: 'left', pad: 1.3, bg: low ? LOW : null, txt: 1 }));
+    for (c = 0; c < TQ; c++) {
+      var cell = td[2 + c], cl = cell.classList, st = S(BOX, { sz: qsz, h: 'center' });
+      if (cl.contains('mark-correct')) { st.bg = 'D4EDDA'; st.color = '155724'; st.b = 1; }
+      else if (cl.contains('mark-wrong')) { st.bg = 'F8D7DA'; st.color = '721C24'; st.b = isMarks ? 1 : 0; }
+      else if (cl.contains('mark-partial')) { st.bg = 'FFF3CD'; st.color = '856404'; st.b = 1; }
+      else if (cl.contains('mark-invalid')) { st.bg = 'F5C6CB'; st.color = '721C24'; st.b = 1; }
+      put(rr, rr, 2 + c, 2 + c, cell.textContent.trim(), st);
+    }
+    put(rr, rr, 2 + TQ, 2 + TQ, td[2 + TQ].textContent.trim(), S(BOX, { sz: 7.5, h: 'center', bg: low ? LOW : 'F0F0F0' }));
+    put(rr, rr, 3 + TQ, 3 + TQ, td[3 + TQ].textContent.trim(), S(BOX, { sz: 7.5, h: 'center', bg: low ? LOW : 'F0F0F0' }));
+    put(rr, rr, 4 + TQ, 4 + TQ, td[4 + TQ].textContent.trim(), S(BOX, { sz: 7.5, h: 'center', b: 1, bg: low ? LOW : 'F9F9F9', color: low ? '4A3F78' : null }));
+  });
 
-  h += '<tr><td colspan="' + cols + '"></td></tr>';
-  h += '<tr><td><b>Average Score</b></td><td>' + esc($('fAvg').textContent.trim()) + '</td></tr>';
-  h += '<tr><td><b>Below Average</b></td><td>' + esc($('fBelow').textContent.trim()) + '</td></tr>';
-  h += '<tr><td><b>Above Average</b></td><td>' + esc($('fAbove').textContent.trim()) + '</td></tr>';
-  h += '<tr><td><b>Teacher</b></td><td>' + esc(curTeacher) + '</td><td><b>Role</b></td><td>' + esc($('roleSelect').value) + '</td></tr>';
-  h += '</table>';
+  /* ----- Item analysis ----- */
+  r = addRow(3.5); put(r, r, 0, nCols - 1, $('iaHeader').textContent.trim(), S(BOX, { sz: 7.2, b: 1, bg: 'E4E4E4', h: 'left', pad: 1.5 }));
+  [[okCells, '\u2713', 'EAF6EE', '155724'], [noCells, '\u2717', 'FDECEB', '721C24']].forEach(function (g) {
+    var rr = addRow(3.5), k;
+    put(rr, rr, 0, 0, g[1], S(BOX, { sz: 7.5, b: 1, h: 'center', bg: g[2], color: g[3] }));
+    put(rr, rr, 1, 1, '', S(BOX, { bg: g[2] }));
+    for (k = 0; k < TQ; k++) put(rr, rr, 2 + k, 2 + k, g[0][k].textContent.trim(), S(BOX, { sz: 7.5, h: 'center', bg: g[2] }));
+    put(rr, rr, 2 + TQ, 4 + TQ, '', S(BOX, { bg: g[2] }));
+  });
 
-  var wrapped = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
-    '<head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>' + esc(cls) +
-    '</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
-    '<style>td,th{border:1px solid #999;font-family:Calibri,Arial,sans-serif;font-size:11pt;} table{border-collapse:collapse;}</style></head><body>' +
-    h + '</body></html>';
+  /* ----- Flexible gap (footer sticks to the bottom of the sheet, like margin-top:auto) ----- */
+  var gapRow = addRow(4);
 
-  var blob = new Blob(['\ufeff' + wrapped], { type: 'application/vnd.ms-excel' });
+  /* ----- Footer / signatures ----- */
+  var f = 9 * fs, fh = f * 1.15 * 25.4 / 72 + 0.45, fg = document.querySelector('.footer-grid').children;
+  function fills(el) { return Array.prototype.map.call(el.querySelectorAll('.fill'), function (e) { return e.textContent.trim(); }); }
+  var rem = fills(fg[8]), rei = fills(fg[11]), ms;
+  r = addRow(fh); ms = 0;
+  ms = flow(r, 20, ms, [{ w: 86, t: 'Acknowledged by,', sz: f }]);
+  ms = flow(r, 109, ms, [{ w: 121, t: 'CONCLUSION', sz: f, st: { b: 1 } }]);
+  ms = flow(r, 230, ms, [{ w: 86, t: 'Surabaya, ' + $('sigDate').textContent.trim(), sz: f }]);
+  [['1.', 'Average Score :', $('fAvg').textContent.trim(), ''], ['2.', 'Below Average :', $('fBelow').textContent.trim(), 'students'],
+   ['3.', 'Above Average :', $('fAbove').textContent.trim(), 'students']].forEach(function (L) {
+    var rr = addRow(fh), list = [{ w: 5, t: L[0], sz: f }, { w: 40, t: L[1], sz: f, st: { b: 1 } }, { w: 11, t: L[2], sz: f, st: { bb: 'dotted', nf: L[0] === '1.' ? 2 : 0 } }];
+    if (L[3]) list.push({ w: 14.5, t: L[3], sz: f, st: { pad: 1 } });
+    flow(rr, 109, 0, list);
+  });
+  r = addRow(fh); flow(r, 109, 0, [{ w: 5, t: '4.', sz: f }, { w: 40, t: 'Improvement Program :', sz: f, st: { b: 1 } }]);
+  function bulletRow(c1, label, vals, c3, c3st) {
+    var rr = addRow(fh), m = 0;
+    if (c1) m = flow(rr, 20, m, [{ w: 86, t: c1.t, sz: f, st: c1.st }]);
+    m = flow(rr, 109, m, [{ w: 5, t: '\u2022', sz: f }, { w: 40, t: label, sz: f, st: { b: 1 } }, { w: 11, t: vals[0] || '', sz: f, st: { bb: 'dotted' } },
+      { w: 24, t: 'students, date', sz: f, st: { pad: 1 } }, { w: 13, t: vals[1] || '', sz: f, st: { bb: 'dotted' } }]);
+    flow(rr, 230, m, [{ w: 86, t: c3, sz: f, st: c3st }]);
+  }
+  bulletRow({ t: document.querySelector('.sig-name').textContent.trim(), st: { b: 1, u: 1 } }, 'Remedial :', rem, curTeacher, { b: 1, u: 1 });
+  bulletRow({ t: 'Principal', st: { b: 1 } }, 'Reinforcement :', rei, $('roleSelect').value, { b: 1 });
+
+  var used = 0, k;
+  for (k = 0; k < rowH.length; k++) if (k !== gapRow) used += rowH[k];
+  rowH[gapRow] = Math.max(4, PG.h - PG.t - PG.b - used);
+  return { nCols: nCols, colW: colW, cx: cx, rowH: rowH, items: items, sheetName: cls };
+}
+
+/* ---------- Minimal offline ZIP (store) + XLSX writer ---------- */
+function crc32(b) {
+  var t = crc32.t, i, c, k;
+  if (!t) { t = crc32.t = []; for (i = 0; i < 256; i++) { c = i; for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; } }
+  c = 0xFFFFFFFF;
+  for (i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files, mime) {
+  var enc = new TextEncoder(), parts = [], cen = [], off = 0, cdSize = 0, d = new Date();
+  var dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  var dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(function (f) {
+    var nm = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data), sz = data.length;
+    var lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, data);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), nm);
+    cdSize += 46 + nm.length; off += 30 + nm.length + sz;
+  });
+  var eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true); eo.setUint32(12, cdSize, true); eo.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [new Uint8Array(eo.buffer)]), { type: mime });
+}
+function xlsxCol(n) { var s = ''; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+function xlsxBlob(m) {
+  function esc(s) { return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var fonts = ['<font><sz val="10"/><color rgb="FF000000"/><name val="Arial"/><family val="2"/></font>'];
+  var fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  var borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+  var xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  function reg(list, xml) { var i = list.indexOf(xml); if (i < 0) { list.push(xml); i = list.length - 1; } return i; }
+  function side(tag, v) { return v ? '<' + tag + ' style="' + v + '"><color rgb="FF000000"/></' + tag + '>' : '<' + tag + '/>'; }
+  function sid(st) {
+    var fid = reg(fonts, '<font>' + (st.b ? '<b/>' : '') + (st.u ? '<u/>' : '') + '<sz val="' + (Math.round((st.sz || 7.5) * 2) / 2) + '"/><color rgb="FF' + (st.color || '000000') + '"/><name val="Arial"/><family val="2"/></font>');
+    var lid = st.bg ? reg(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + st.bg + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
+    var bid = reg(borders, '<border>' + side('left', st.bl) + side('right', st.br) + side('top', st.bt) + side('bottom', st.bb) + '<diagonal/></border>');
+    var h = st.h || 'left', ind = h === 'left' ? Math.round(mm2px((st.pad || 0) + (st.ind || 0)) / 9) : 0;
+    var al = '<alignment horizontal="' + h + '" vertical="center"' + (st.rot ? ' textRotation="' + st.rot + '"' : '') + (ind > 0 ? ' indent="' + ind + '"' : '') + '/>';
+    return reg(xfs, '<xf numFmtId="' + (st.nf || 0) + '" applyNumberFormat="1" fontId="' + fid + '" fillId="' + lid + '" borderId="' + bid + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' + al + '</xf>');
+  }
+  var nR = m.rowH.length, nC = m.nCols, grid = [], merges = [], r, c;
+  for (r = 0; r < nR; r++) grid.push([]);
+  m.items.forEach(function (it) {
+    var s = sid(it.st), v = it.st.txt ? it.t : numOrText(it.t);
+    grid[it.r1][it.c1] = { s: s, v: v };
+    if (it.r2 > it.r1 || it.c2 > it.c1) {
+      merges.push(xlsxCol(it.c1) + (it.r1 + 1) + ':' + xlsxCol(it.c2) + (it.r2 + 1));
+      for (r = it.r1; r <= it.r2; r++) for (c = it.c1; c <= it.c2; c++) if (r !== it.r1 || c !== it.c1) grid[r][c] = { s: s, v: '' };
+    }
+  });
+  var sd = '';
+  for (r = 0; r < nR; r++) {
+    sd += '<row r="' + (r + 1) + '" ht="' + mm2pt(m.rowH[r]).toFixed(2) + '" customHeight="1">';
+    for (c = 0; c < nC; c++) {
+      var cell = grid[r][c]; if (!cell) continue;
+      var ref = xlsxCol(c) + (r + 1);
+      if (cell.v === '' || cell.v == null) sd += '<c r="' + ref + '" s="' + cell.s + '"/>';
+      else if (typeof cell.v === 'number') sd += '<c r="' + ref + '" s="' + cell.s + '"><v>' + cell.v + '</v></c>';
+      else sd += '<c r="' + ref + '" s="' + cell.s + '" t="inlineStr"><is><t xml:space="preserve">' + esc(cell.v) + '</t></is></c>';
+    }
+    sd += '</row>';
+  }
+  var cols = '';
+  for (c = 0; c < nC; c++) cols += '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + (mm2px(m.colW[c]) / 7).toFixed(3) + '" customWidth="1"/>';
+  var lastRef = xlsxCol(nC - 1) + nR, NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  var sheet = X + '<worksheet xmlns="' + NS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:' + lastRef + '"/>' +
+    '<sheetViews><sheetView showGridLines="0" zoomScale="130" zoomScaleNormal="130" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="12.75"/>' +
+    '<cols>' + cols + '</cols><sheetData>' + sd + '</sheetData><mergeCells count="' + merges.length + '">' +
+    merges.map(function (x) { return '<mergeCell ref="' + x + '"/>'; }).join('') + '</mergeCells>' +
+    '<printOptions horizontalCentered="1"/><pageMargins left="0.236" right="0.236" top="0.138" bottom="0.157" header="0" footer="0"/>' +
+    '<pageSetup paperSize="14" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
+  var styles = X + '<styleSheet xmlns="' + NS + '"><fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts><fills count="' + fills.length + '">' + fills.join('') +
+    '</fills><borders count="' + borders.length + '">' + borders.join('') + '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var nm = esc(m.sheetName.replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31) || 'Sheet1');
+  var wb = X + '<workbook xmlns="' + NS + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews>' +
+    '<sheets><sheet name="' + nm + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\'' + nm + '\'!$A$1:$' + xlsxCol(nC - 1) + '$' + nR + '</definedName></definedNames></workbook>';
+  var RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  return zipStore([
+    { name: '[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+    { name: '_rels/.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RT + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', data: wb },
+    { name: 'xl/_rels/workbook.xml.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + RT + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + RT + '/styles" Target="styles.xml"/></Relationships>' },
+    { name: 'xl/styles.xml', data: styles },
+    { name: 'xl/worksheets/sheet1.xml', data: sheet }
+  ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* ---------- Direct PDF (exact F4 landscape 330 × 215 mm, vector, no print dialog needed) ---------- */
+function pdfRuns(s) {
+  var runs = [], cur = null, i, ch, z;
+  for (i = 0; i < s.length; i++) {
+    ch = s.charAt(i); z = MARKS[ch] ? 'z' : 'h';
+    if (z === 'z' || !cur || cur.k !== 'h') { cur = { k: z, t: '' }; runs.push(cur); }
+    cur.t += ch;
+  }
+  return runs;
+}
+function pdfWidth(runs, bold, sz) {
+  var w = 0;
+  runs.forEach(function (r) {
+    if (r.k === 'z') { w += 0.8 * sz; return; }
+    for (var i = 0; i < r.t.length; i++) {
+      var c = r.t.charCodeAt(i), tb = bold ? AFM_B : AFM_R;
+      w += (c >= 32 && c <= 126 ? tb[c - 32] : 556) * sz / 1000;
+    }
+  });
+  return w;
+}
+function pdfStr(t) {
+  var o = '', i, c;
+  for (i = 0; i < t.length; i++) {
+    c = t.charCodeAt(i);
+    if (CP1252[c]) c = CP1252[c]; else if (c > 255 || (c >= 128 && c < 160)) c = 63;
+    if (c === 40 || c === 41 || c === 92) o += '\\';
+    o += String.fromCharCode(c);
+  }
+  return '(' + o + ')';
+}
+function pdfBlob(m) {
+  var P = function (v) { return (Math.round(v * 100) / 100).toString(); };
+  var ry = [0], i;
+  for (i = 0; i < m.rowH.length; i++) ry.push(ry[i] + m.rowH[i]);
+  function X(x) { return mm2pt(PG.l + x); }
+  function Y(y) { return mm2pt(PG.h - PG.t - y); }
+  function rgb(h) { return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255].map(function (v) { return P(v); }).join(' '); }
+  var out = [];
+  m.items.forEach(function (it) { if (it.st.bg) out.push(rgb(it.st.bg) + ' rg ' + P(X(it.x0)) + ' ' + P(Y(ry[it.r2 + 1])) + ' ' + P(mm2pt(it.x1 - it.x0)) + ' ' + P(mm2pt(ry[it.r2 + 1] - ry[it.r1])) + ' re f'); });
+  out.push('0 G 0 g');
+  m.items.forEach(function (it) {
+    var xa = X(it.x0), xb = X(it.x1), ya = Y(ry[it.r1]), yb = Y(ry[it.r2 + 1]);
+    function ln(style, x1, y1, x2, y2) {
+      if (!style) return;
+      out.push((style === 'medium' ? '1.5' : '0.75') + ' w ' + (style === 'dotted' ? '[0.75 0.9] 0 d' : '[] 0 d') + ' ' + P(x1) + ' ' + P(y1) + ' m ' + P(x2) + ' ' + P(y2) + ' l S');
+    }
+    ln(it.st.bt, xa, ya, xb, ya); ln(it.st.bb, xa, yb, xb, yb); ln(it.st.bl, xa, ya, xa, yb); ln(it.st.br, xb, ya, xb, yb);
+  });
+  out.push('[] 0 d');
+  m.items.forEach(function (it) {
+    var t = it.t; if (t === '') return;
+    var st = it.st, sz = st.sz || 7.5, bold = !!st.b, runs = pdfRuns(t), w = pdfWidth(runs, bold, sz);
+    var xa = X(it.x0), xb = X(it.x1), ya = Y(ry[it.r1]), yb = Y(ry[it.r2 + 1]), cxp = (xa + xb) / 2, cyp = (ya + yb) / 2;
+    var color = rgb(st.color || '000000'), tj = '';
+    runs.forEach(function (r) { if (r.k === 'h') tj += (bold ? '/F2' : '/F1') + ' ' + P(sz) + ' Tf ' + pdfStr(r.t) + ' Tj '; });
+    if (st.rot) {
+      var a = st.rot === 45 ? 45 : -90, rad = a * Math.PI / 180;
+      out.push('q ' + color + ' rg ' + P(Math.cos(rad)) + ' ' + P(Math.sin(rad)) + ' ' + P(-Math.sin(rad)) + ' ' + P(Math.cos(rad)) + ' ' + P(cxp) + ' ' + P(cyp) + ' cm BT ' + P(-w / 2) + ' ' + P(-0.36 * sz) + ' Td ' + tj + 'ET Q');
+      return;
+    }
+    var tx = st.h === 'center' ? cxp - w / 2 : (st.h === 'right' ? xb - w - mm2pt(st.pad || 0) : xa + mm2pt(st.pad || 0));
+    var ty = cyp - 0.36 * sz;
+    var seg = 'q ' + P(xa) + ' ' + P(yb) + ' ' + P(xb - xa) + ' ' + P(ya - yb) + ' re W n ' + color + ' rg ' + color + ' RG 1 J 1 j ', px = tx;
+    runs.forEach(function (r) {
+      if (r.k === 'h') {
+        seg += 'BT ' + P(px) + ' ' + P(ty) + ' Td ' + (bold ? '/F2' : '/F1') + ' ' + P(sz) + ' Tf ' + pdfStr(r.t) + ' Tj ET ';
+        px += pdfWidth([r], bold, sz);
+      } else {
+        seg += P((bold ? 0.13 : 0.09) * sz) + ' w ';
+        if (r.t === '\u2713') seg += P(px + 0.08 * sz) + ' ' + P(ty + 0.30 * sz) + ' m ' + P(px + 0.30 * sz) + ' ' + P(ty + 0.04 * sz) + ' l ' + P(px + 0.74 * sz) + ' ' + P(ty + 0.70 * sz) + ' l S ';
+        else seg += P(px + 0.10 * sz) + ' ' + P(ty + 0.06 * sz) + ' m ' + P(px + 0.70 * sz) + ' ' + P(ty + 0.66 * sz) + ' l S ' + P(px + 0.10 * sz) + ' ' + P(ty + 0.66 * sz) + ' m ' + P(px + 0.70 * sz) + ' ' + P(ty + 0.06 * sz) + ' l S ';
+        px += 0.8 * sz;
+      }
+    });
+    out.push(seg + 'Q');
+    if (st.u) out.push('q ' + color + ' RG 0.5 w ' + P(tx) + ' ' + P(ty - 0.14 * sz) + ' m ' + P(tx + w) + ' ' + P(ty - 0.14 * sz) + ' l S Q');
+  });
+  var content = out.join('\n');
+  var W = mm2pt(PG.w), Hh = mm2pt(PG.h), objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+  objs[3] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + P(W) + ' ' + P(Hh) + '] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>';
+  objs[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  function bytes(s) { var u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k) & 255; return u; }
+  var parts = [bytes('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')], offs = [], pos = parts[0].length, n;
+  for (n = 1; n <= 6; n++) {
+    var body = n === 4 ? '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream' : objs[n];
+    var chunk = bytes(n + ' 0 obj\n' + body + '\nendobj\n');
+    offs[n] = pos; pos += chunk.length; parts.push(chunk);
+  }
+  var xr = 'xref\n0 7\n0000000000 65535 f \n';
+  for (n = 1; n <= 6; n++) xr += ('0000000000' + offs[n]).slice(-10) + ' 00000 n \n';
+  parts.push(bytes(xr + 'trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n' + pos + '\n%%EOF\n'));
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+function downloadBlob(blob, name) {
   var a = document.createElement('a');
-  var safeSubj = curSubject.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
   a.href = URL.createObjectURL(blob);
-  a.download = 'Analysis_' + cls + '_' + (safeSubj || 'Subject') + '_' + yr.replace(/\s*\/\s*/, '-') + '.xls';
+  a.download = name;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  status('Exported ' + hms(), false);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
+function exportFileBase() {
+  var safe = curSubject.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return 'Analysis_' + $('classSelect').value + '_' + (safe || 'Subject') + '_' + $('acadYearSelect').value.replace(/\s*\/\s*/, '-');
+}
+function exportXls() {
+  downloadBlob(xlsxBlob(buildSheetModel()), exportFileBase() + '.xlsx');
+  status('Excel exported ' + hms(), false);
+}
+function savePdf() {
+  downloadBlob(pdfBlob(buildSheetModel()), exportFileBase() + '.pdf');
+  status('PDF saved ' + hms(), false);
 }
 function loadJson(file) {
   if (!file) return;
@@ -2738,9 +3053,8 @@ Array.prototype.forEach.call(document.querySelectorAll('#gradeModeSwitch button'
   b.addEventListener('click', function () { setGradeMode(b.dataset.gmode, true, true); });
 });
 $('cheatModeBtn').addEventListener('click', function () {
-  if (gradeMode !== 'marks') return;
   setCheatMode(!cheatMode);
-  status(cheatMode ? 'Cheat Mode ON — paste/type Score or click 🎲 Randomize ✗' : 'Cheat Mode OFF', false);
+  status(cheatMode ? 'Cheat Mode ON — paste/type Score or click 🎲 Randomize' : 'Cheat Mode OFF', false);
 });
 $('cheatPatternSelect').addEventListener('change', function () {
   setCheatPattern(this.value, true);
@@ -2780,8 +3094,44 @@ $('saveJsonBtn').addEventListener('click', saveJson);
 $('loadJsonBtn').addEventListener('click', function () { $('jsonFile').click(); });
 $('exportXlsBtn').addEventListener('click', exportXls);
 $('jsonFile').addEventListener('change', function () { loadJson(this.files[0]); this.value = ''; });
-$('printBtn').addEventListener('click', function () { window.print(); });
-$('minPrintBtn').addEventListener('click', function () { window.print(); });
+var IS_SAFARI = /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent || '');
+if (IS_SAFARI) document.documentElement.classList.add('is-safari');
+function printSheet() {
+  if (IS_SAFARI) status('Safari: set Paper Size to F4 / Custom 330×215 mm, Scale 100%, turn off headers & footers — or use 📄 Save PDF', false);
+  window.print();
+}
+$('printBtn').addEventListener('click', printSheet);
+$('pdfBtn').addEventListener('click', savePdf);
+function copyScores() {
+  var vals = [];
+  rows.forEach(function (tr) {
+    var name = tr.querySelector('td.name-cell').textContent.trim();
+    var sc = tr.querySelector('td.sc').textContent.trim();
+    if (!name && !sc) return; // skip fully blank rows
+    vals.push(sc);
+  });
+  var text = vals.join('\n');
+  function done(ok) {
+    status(ok ? ('Copied ' + vals.length + ' score' + (vals.length === 1 ? '' : 's') + ' to clipboard')
+              : 'Copy failed — select the Score column manually and press Ctrl/Cmd+C', !ok);
+  }
+  if (!vals.length) { status('No scores to copy yet', true); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    done(ok);
+  }
+}
+$('copyScoresBtn').addEventListener('click', copyScores);
+$('minPrintBtn').addEventListener('click', printSheet);
 window.addEventListener('resize', function () {
   syncPaperOffset();
   if (document.body.classList.contains('show-grid')) buildGrid();
@@ -2793,7 +3143,7 @@ if (typeof ResizeObserver !== 'undefined') {
 var paper = $('paper');
 function isQ(t) { return t && t.matches && t.matches('td.q'); }
 function autoLockRowFromManualEdit(tr) {
-  if (!cheatMode || gradeMode !== 'marks' || !tr) return false;
+  if (!cheatMode || !tr) return false;
   var rIdx = rows.indexOf(tr);
   if (rIdx >= 0 && !lockedRows[rIdx]) {
     setRowLocked(rIdx, true, true);
@@ -2810,13 +3160,16 @@ function afterEdit(c) {
 }
 
 paper.addEventListener('input', function (e) {
-  if (isQ(e.target)) afterEdit(e.target);
+  if (isQ(e.target)) {
+    afterEdit(e.target);
+    autoLockRowFromManualEdit(e.target.parentNode);
+  }
   scheduleSave();
 });
 paper.addEventListener('focusout', function (e) {
   if (isQ(e.target)) afterEdit(e.target);
   var scOut = e.target && e.target.closest ? e.target.closest('td.sc') : null;
-  if (cheatMode && gradeMode === 'marks' && scOut) {
+  if (cheatMode && scOut) {
     applyCheatScoreToCell(scOut);
   }
   saveNow(); commit();
@@ -2976,7 +3329,7 @@ $('cycleBtn').addEventListener('click', function () {
 paper.addEventListener('click', function (e) {
   var noCell = e.target && e.target.closest ? e.target.closest('td.no') : null;
   if (noCell && noCell.parentNode && noCell.parentNode.parentNode === tbody) {
-    if (cheatMode && gradeMode === 'marks') {
+    if (cheatMode) {
       var rIdxLock = rows.indexOf(noCell.parentNode);
       if (rIdxLock >= 0) {
         var nextLock = !lockedRows[rIdxLock];
@@ -3017,7 +3370,9 @@ paper.addEventListener('click', function (e) {
       var idx = seq.indexOf(cur);
       var nv = idx >= 0 ? seq[(idx + 1) % seq.length] : '0';
       setQ(c, nv);
-      status('Set ' + nv + '/' + fmtNum(max) + ' pt', true);
+      var didLockPt = autoLockRowFromManualEdit(c.parentNode);
+      if (didLockPt) commit();
+      status('Set ' + nv + '/' + fmtNum(max) + ' pt' + (didLockPt ? ' · Row ' + (rows.indexOf(c.parentNode) + 1) + ' locked' : ''), true);
     }
   }, 220);
 });
@@ -3039,7 +3394,9 @@ paper.addEventListener('dblclick', function (e) {
     var v = parseCellNum(c.textContent.trim());
     var isMax = !isNaN(v) && Math.abs(v - max) < 1e-9;
     setQ(c, isMax ? '' : String(max));
-    status(isMax ? 'Cleared' : 'Max (' + fmtNum(max) + ' pts)', true);
+    var didLockPtD = autoLockRowFromManualEdit(c.parentNode);
+    if (didLockPtD) commit();
+    status((isMax ? 'Cleared' : 'Max (' + fmtNum(max) + ' pts)') + (didLockPtD ? ' · Row ' + (rows.indexOf(c.parentNode) + 1) + ' locked' : ''), true);
   }
 });
 
@@ -3051,8 +3408,8 @@ paper.addEventListener('paste', function (e) {
   e.preventDefault();
   var scCell = t.closest ? t.closest('td.sc') : (t.matches && t.matches('td.sc') ? t : null);
   if (scCell) {
-    if (!cheatMode || gradeMode !== 'marks') {
-      status('Cheat Mode is off — turn it on (Marks Mode only) to paste into Score', true);
+    if (!cheatMode) {
+      status('Cheat Mode is off — turn it on to paste into Score', true);
       return;
     }
     var scLines = txt.split(/\r\n|\r|\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s !== ''; });
@@ -3097,7 +3454,7 @@ paper.addEventListener('paste', function (e) {
         np++;
       }
     }
-    if (cheatMode && gradeMode === 'marks') {
+    if (cheatMode) {
       for (var rLock = r0; rLock < r0 + grid.length && rLock < rows.length; rLock++) {
         autoLockRowFromManualEdit(rows[rLock]);
       }
