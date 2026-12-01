@@ -381,7 +381,7 @@ tfoot td.st { font-size: 9pt; }
   margin-top: auto;
   padding-top: 6mm;
   align-items: start;
-  font-size: 11.5pt;
+  font-size: calc(11.5pt * var(--footer-scale, 1));
   line-height: 1.25;
 }
 .f-c1 { grid-column: 2; padding-left: 0; white-space: nowrap; overflow: visible; }
@@ -485,7 +485,7 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
   tfoot td.st { font-size: 7.5pt; }
   table.scores td.name-cell { font-size: 7.3pt !important; padding-left: 1.3mm !important; text-align: left !important; }
   .footer-grid {
-    font-size: 9pt;
+    font-size: calc(9pt * var(--footer-scale, 1));
     row-gap: 0.45mm;
     margin-top: auto !important;
     padding-top: 4mm !important;
@@ -623,9 +623,19 @@ select.teacher-select:focus, select.role-select:focus { background-color: #eef4f
     </div>
 
     <div class="adv-group">
+      <span class="adv-lbl">Footer/Signature Size</span>
+      <button type="button" class="tb-btn" data-fz="0.85">S</button>
+      <button type="button" class="tb-btn" data-fz="1">M</button>
+      <button type="button" class="tb-btn" data-fz="1.15">L</button>
+      <button type="button" class="tb-btn" data-fz="1.3">XL</button>
+      <input type="number" id="footerScaleInput" class="tb-input num-sm" min="0.7" max="1.5" step="0.05" title="Scales the whole footer section (Acknowledged by / Conclusion / signatures) in BOTH the on-screen preview and the print output. Press Print / PDF or Ctrl+P any time to check how it fits on the F4 page.">
+    </div>
+
+    <div class="adv-group">
       <span class="adv-lbl">Backup</span>
       <button type="button" class="tb-btn" id="saveJsonBtn" title="Download backup JSON file">💾 Export</button>
       <button type="button" class="tb-btn" id="loadJsonBtn" title="Restore from JSON file">📂 Import</button>
+      <button type="button" class="tb-btn success" id="exportXlsBtn" title="Download the current class's scores as an Excel (.xls) file">📊 Excel</button>
       <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
       <button type="button" class="tb-btn danger" id="clearBtn" title="Clear all saved data for this class">🗑 Clear</button>
     </div>
@@ -693,7 +703,8 @@ var KEY_DATA = 'petra5.analysis.data.v6', KEY_MARGINS = 'petra5.analysis.margins
     KEY_TEACHERS_LEGACY = 'petra5.analysis.teachers.v6', KEY_TEACHERS = 'petra5.analysis.teachers.v7', KEY_TEACHER = 'petra5.analysis.teacher.v6', KEY_ROLE = 'petra5.analysis.role.v6',
     KEY_SUBJECTS = 'petra5.analysis.subjects.v1', KEY_SUBJECT = 'petra5.analysis.subject.v1',
     KEY_DATE = 'petra5.analysis.date.v6', KEY_FMT = 'petra5.analysis.fmt.v6', KEY_FMTD = 'petra5.analysis.fmtdata.v6', KEY_PTS = 'petra5.analysis.pts.v6',
-    KEY_CHEAT = 'petra5.analysis.cheatMode.v1', KEY_CHEAT_PATTERN = 'petra5.analysis.cheatPattern.v1', KEY_LOCKED = 'petra5.analysis.lockedRows.v1';
+    KEY_CHEAT = 'petra5.analysis.cheatMode.v1', KEY_CHEAT_PATTERN = 'petra5.analysis.cheatPattern.v1', KEY_LOCKED = 'petra5.analysis.lockedRows.v1',
+    KEY_FOOTER_SCALE = 'petra5.analysis.footerScale.v1';
 
 var gradeMode = 'points'; // 'points' | 'marks'
 var cheatMode = false; // Cheat Mode: Marks Mode only — paste/type a target Score to auto-fill ✓/✗
@@ -1881,8 +1892,12 @@ function pickWrongIndices(n, w, secKey, pattern) {
   return weightedSampleIndices(rWeights, w);
 }
 
-/* Find all valid per-section wrong (✗) count combinations that achieve the closest
-   possible Score to `target` (0-100), then pick one combination */
+/* Find the per-section (fully-wrong count, half-credit count) combination that
+   achieves the closest possible Score to `target` (0-100), then pick one.
+   Half-credit (p/2) represents a compound item — e.g. a 6-point essay question
+   made of two 3-point sub-answers — and is what makes odd-numbered deductions
+   (and so odd-numbered target scores) reachable even when every section's
+   max-points-per-item happens to be an even number. */
 function bestCheatCombo(target, pattern) {
   var pat = normalizeCheatPattern(pattern || cheatPattern);
   var maxTot = maxTotalPoints();
@@ -1894,24 +1909,30 @@ function bestCheatCombo(target, pattern) {
   if (!secs.length) return null;
   var minDiff = Infinity;
   var candidates = [];
+  function touchedOf(picks) { return picks.map(function (pk) { return pk.fw + pk.hw; }); }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
-  function search(i, wrongs, deduction) {
+  function search(i, picks, deduction) {
     if (i === secs.length) {
       var score = (maxTot - deduction) / maxTot * 100;
       var diff = Math.abs(score - target);
       if (diff < minDiff - 1e-9) {
         minDiff = diff;
-        candidates = [{ wrongs: wrongs.slice(), totalWrongs: sum(wrongs), score: score }];
+        candidates = [{ picks: picks.slice(), wrongs: touchedOf(picks), totalWrongs: sum(touchedOf(picks)), score: score }];
       } else if (Math.abs(diff - minDiff) < 1e-9) {
-        candidates.push({ wrongs: wrongs.slice(), totalWrongs: sum(wrongs), score: score });
+        candidates.push({ picks: picks.slice(), wrongs: touchedOf(picks), totalWrongs: sum(touchedOf(picks)), score: score });
       }
       return;
     }
     var s = secs[i];
-    for (var w = 0; w <= s.n; w++) {
-      wrongs.push(w);
-      search(i + 1, wrongs, deduction + w * s.p);
-      wrongs.pop();
+    // Half-credit (compound sub-answer) items only exist in the Essay
+    // section (Romawi III) — MC and FIB stay strictly full-✓ / full-✗.
+    var maxHw = (s.key === 'essay') ? s.n : 0;
+    for (var fw = 0; fw <= s.n; fw++) {
+      for (var hw = 0; hw <= Math.min(maxHw, s.n - fw); hw++) {
+        picks.push({ fw: fw, hw: hw });
+        search(i + 1, picks, deduction + fw * s.p + hw * (s.p / 2));
+        picks.pop();
+      }
     }
   }
   search(0, [], 0);
@@ -1937,7 +1958,7 @@ function bestCheatCombo(target, pattern) {
       chosen = candidates[pickedIdx];
     }
   }
-  return { secs: secs, wrongs: chosen.wrongs, score: chosen.score };
+  return { secs: secs, picks: chosen.picks, score: chosen.score };
 }
 
 function distributeCheatScore(tr, target, pattern) {
@@ -1949,12 +1970,14 @@ function distributeCheatScore(tr, target, pattern) {
   var qCells = Array.prototype.slice.call(tr.querySelectorAll('td.q'));
   qCells.forEach(function (c) { c.textContent = MARK_OK; });
   combo.secs.forEach(function (s, idx) {
-    var w = combo.wrongs[idx];
-    if (w <= 0) return;
+    var pick = combo.picks[idx];
+    var touched = pick.fw + pick.hw;
+    if (touched <= 0) return;
     var cells = qCells.filter(function (c) { return c.dataset.section === s.key; });
-    var picked = pickWrongIndices(s.n, w, s.key, pat);
-    picked.forEach(function (ix) {
-      if (cells[ix]) cells[ix].textContent = MARK_NO;
+    var picked = pickWrongIndices(s.n, touched, s.key, pat);
+    picked.forEach(function (ix, k) {
+      if (!cells[ix]) return;
+      cells[ix].textContent = (k < pick.fw) ? MARK_NO : fmtNum(s.p / 2);
     });
   });
   qCells.forEach(processCell);
@@ -2010,27 +2033,33 @@ function applyCheatScoreToCell(cell) {
 function convertCellsForMode(fromMode, toMode) {
   if (fromMode === toMode) return true;
   if (toMode === 'marks') {
-    var partialCount = 0;
+    // Marks Mode natively understands a typed partial-credit point value, but
+    // only in the Essay section (Romawi III) — a 6-point item made of two
+    // 3-point sub-answers, e.g. — so Essay partials are left untouched. MC
+    // and FIB stay strictly full-✓ / full-✗, so a partial value there would
+    // lose information; warn before flattening those down to ✗.
+    var nonEssayPartial = 0;
     rows.forEach(function (tr) {
       Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
+        if (c.dataset.section === 'essay') return;
         var t = c.textContent.trim();
         if (t === '' || normalizeMark(t) !== null) return;
         var v = parseCellNum(t), max = PTS[c.dataset.section] || 0;
-        if (!isNaN(v) && v > 0 && v < max - 1e-9) partialCount++;
+        if (!isNaN(v) && v > 0 && v < max - 1e-9) nonEssayPartial++;
       });
     });
-    if (partialCount > 0 && !confirm('Switch to Marks Mode (✅/❌)?\n\n' + partialCount + ' partial-credit cell(s) will be converted to ✗ (wrong). Full-credit cells become ✓ and 0 becomes ✗.')) {
+    if (nonEssayPartial > 0 && !confirm('Switch to Marks Mode (✅/❌)?\n\n' + nonEssayPartial + ' partial-credit cell(s) in MC/FIB will be converted to ✗ (wrong) — Marks Mode only allows partial credit in Essay. Full-credit cells become ✓ and 0 becomes ✗.')) {
       return false;
     }
     rows.forEach(function (tr) {
       Array.prototype.forEach.call(tr.querySelectorAll('td.q'), function (c) {
         var t = c.textContent.trim();
-        if (t === '') return;
-        var nm = normalizeMark(t);
-        if (nm !== null) { c.textContent = nm; return; }
+        if (t === '' || normalizeMark(t) !== null) return;
         var v = parseCellNum(t), max = PTS[c.dataset.section] || 0;
-        if (!isNaN(v) && max > 0 && Math.abs(v - max) < 1e-9) c.textContent = MARK_OK;
-        else if (!isNaN(v)) c.textContent = MARK_NO;
+        if (isNaN(v)) return;
+        if (max > 0 && Math.abs(v - max) < 1e-9) { c.textContent = MARK_OK; return; }
+        if (v === 0) { c.textContent = MARK_NO; return; }
+        if (c.dataset.section !== 'essay') c.textContent = MARK_NO; // flatten MC/FIB partials
       });
     });
   } else {
@@ -2096,27 +2125,54 @@ function processCell(c) {
   var t = c.textContent.trim();
   c.classList.remove('mark-correct', 'mark-wrong', 'mark-partial', 'mark-invalid');
   c.removeAttribute('title');
+  delete c.dataset.earned;
   if (t === '') return 'empty';
+
+  var max = PTS[c.dataset.section] || 0;
 
   if (gradeMode === 'marks') {
     var nm = normalizeMark(t);
     if (nm === MARK_OK) {
       if (t !== MARK_OK) c.textContent = MARK_OK;
       c.classList.add('mark-correct');
+      c.dataset.earned = max;
       return 'correct';
     }
     if (nm === MARK_NO) {
       if (t !== MARK_NO) c.textContent = MARK_NO;
       c.classList.add('mark-wrong');
+      c.dataset.earned = 0;
       return 'wrong';
     }
+    // Not a ✓/✗ symbol — allow a typed partial-credit point value, but only
+    // for the Essay section (Romawi III), where a compound item (e.g. a
+    // 6-point question made of two 3-point sub-answers: type "3" instead of
+    // a flat ✓/✗) can exist. MC and FIB stay strictly full-✓ / full-✗.
+    var vm = c.dataset.section === 'essay' ? parseCellNum(t) : NaN;
+    if (!isNaN(vm) && vm >= 0 && vm <= max + 1e-9) {
+      if (max > 0 && Math.abs(vm - max) < 1e-9) {
+        c.classList.add('mark-correct');
+        c.dataset.earned = vm;
+        return 'correct';
+      }
+      if (vm === 0) {
+        c.classList.add('mark-wrong');
+        c.dataset.earned = 0;
+        return 'wrong';
+      }
+      c.classList.add('mark-partial');
+      c.dataset.earned = vm;
+      c.title = 'Partial credit: ' + fmtNum(vm) + ' / ' + fmtNum(max) + ' pt';
+      return 'partial';
+    }
     c.classList.add('mark-invalid');
-    c.title = 'Marks Mode: Single-click for ✗/✓, double-click to clear (or type v / x)';
+    c.title = c.dataset.section === 'essay'
+      ? 'Marks Mode: Single-click for ✗/✓, double-click to clear (or type v / x, or a partial point value e.g. 3)'
+      : 'Marks Mode: Single-click for ✗/✓, double-click to clear (or type v / x)';
     return 'invalid';
   }
 
   var v = parseCellNum(t);
-  var max = PTS[c.dataset.section] || 0;
   if (isNaN(v) || v < 0 || v > max + 1e-9) {
     c.classList.add('mark-invalid');
     c.title = 'Enter a point value from 0 to ' + fmtNum(max);
@@ -2124,13 +2180,16 @@ function processCell(c) {
   }
   if (max > 0 && Math.abs(v - max) < 1e-9) {
     c.classList.add('mark-correct');
+    c.dataset.earned = v;
     return 'correct';
   }
   if (v === 0) {
     c.classList.add('mark-wrong');
+    c.dataset.earned = 0;
     return 'wrong';
   }
   c.classList.add('mark-partial');
+  c.dataset.earned = v;
   return 'partial';
 }
 
@@ -2169,24 +2228,14 @@ function recalcRow(tr) {
     var t = c.textContent.trim();
     if (t === '') return;
     any = true;
-    if (gradeMode === 'marks') {
-      if (c.classList.contains('mark-correct')) {
-        ok++;
-        earned += (PTS[c.dataset.section] || 0);
-      } else {
-        bad++;
-      }
+    if (c.classList.contains('mark-correct')) {
+      ok++;
+      earned += parseFloat(c.dataset.earned) || 0;
+    } else if (c.classList.contains('mark-partial')) {
+      bad++;
+      earned += parseFloat(c.dataset.earned) || 0;
     } else {
-      var v = parseCellNum(t);
-      if (c.classList.contains('mark-correct')) {
-        ok++;
-        earned += v;
-      } else if (c.classList.contains('mark-partial')) {
-        bad++;
-        earned += v;
-      } else {
-        bad++;
-      }
+      bad++;
     }
   });
   var tf = tr.querySelectorAll('td.tf');
@@ -2478,6 +2527,66 @@ function saveJson() {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   status('Exported ' + hms(), false);
 }
+function exportXls() {
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var cls = $('classSelect').value, yr = $('acadYearSelect').value;
+  var qLabels = [], i;
+  for (i = 1; i <= MC; i++) qLabels.push('MC' + i);
+  for (i = 1; i <= FIB; i++) qLabels.push('FIB' + i);
+  for (i = 1; i <= ESSAY; i++) qLabels.push('ESSAY' + i);
+  var cols = qLabels.length + 5;
+
+  var h = '<table border="1" cellspacing="0">';
+  h += '<tr><td colspan="' + cols + '"><b>ANALYSIS OF TEST RESULTS \u2014 PETRA 5 PRIMARY SCHOOL</b></td></tr>';
+  h += '<tr><td><b>Subject</b></td><td>' + esc(curSubject) + '</td><td><b>Class</b></td><td>' + esc(cls) + '</td><td><b>Academic Year</b></td><td colspan="' + Math.max(1, cols - 5) + '">' + esc(yr) + '</td></tr>';
+  h += '<tr><td><b>Date</b></td><td>' + esc($('dateTxt').textContent.trim()) + '</td><td><b>No. of Questions</b></td><td colspan="' + Math.max(1, cols - 3) + '">' + TOTAL_Q + '</td></tr>';
+  h += '<tr><td colspan="' + cols + '"></td></tr>';
+
+  h += '<tr><th>No</th><th>Student Name</th>';
+  qLabels.forEach(function (l) { h += '<th>' + esc(l) + '</th>'; });
+  h += '<th>True</th><th>False</th><th>Score</th></tr>';
+
+  rows.forEach(function (tr) {
+    var no = tr.querySelector('td.no').textContent.trim();
+    var name = tr.querySelector('td.name-cell').textContent.trim();
+    var qCells = tr.querySelectorAll('td.q');
+    var tfCells = tr.querySelectorAll('td.tf');
+    var sc = tr.querySelector('td.sc').textContent.trim();
+    if (!name && !sc) return; // skip fully blank rows
+    h += '<tr><td>' + esc(no) + '</td><td>' + esc(name) + '</td>';
+    Array.prototype.forEach.call(qCells, function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
+    h += '<td>' + esc(tfCells[0].textContent.trim()) + '</td><td>' + esc(tfCells[1].textContent.trim()) + '</td><td>' + esc(sc) + '</td></tr>';
+  });
+
+  h += '<tr><td colspan="2"><b>\u2713 Full Credit (count)</b></td>';
+  okCells.forEach(function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
+  h += '<td colspan="3"></td></tr>';
+  h += '<tr><td colspan="2"><b>\u2717 Not Mastered (count)</b></td>';
+  noCells.forEach(function (c) { h += '<td>' + esc(c.textContent.trim()) + '</td>'; });
+  h += '<td colspan="3"></td></tr>';
+
+  h += '<tr><td colspan="' + cols + '"></td></tr>';
+  h += '<tr><td><b>Average Score</b></td><td>' + esc($('fAvg').textContent.trim()) + '</td></tr>';
+  h += '<tr><td><b>Below Average</b></td><td>' + esc($('fBelow').textContent.trim()) + '</td></tr>';
+  h += '<tr><td><b>Above Average</b></td><td>' + esc($('fAbove').textContent.trim()) + '</td></tr>';
+  h += '<tr><td><b>Teacher</b></td><td>' + esc(curTeacher) + '</td><td><b>Role</b></td><td>' + esc($('roleSelect').value) + '</td></tr>';
+  h += '</table>';
+
+  var wrapped = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
+    '<head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>' + esc(cls) +
+    '</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+    '<style>td,th{border:1px solid #999;font-family:Calibri,Arial,sans-serif;font-size:11pt;} table{border-collapse:collapse;}</style></head><body>' +
+    h + '</body></html>';
+
+  var blob = new Blob(['\ufeff' + wrapped], { type: 'application/vnd.ms-excel' });
+  var a = document.createElement('a');
+  var safeSubj = curSubject.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Analysis_' + cls + '_' + (safeSubj || 'Subject') + '_' + yr.replace(/\s*\/\s*/, '-') + '.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  status('Exported ' + hms(), false);
+}
 function loadJson(file) {
   if (!file) return;
   var rd = new FileReader();
@@ -2571,6 +2680,15 @@ function setMargins(x, y, save) {
   if (save !== false) lsSet(KEY_MARGINS, JSON.stringify({ mx: mx, my: my }));
   buildGrid();
 }
+function setFooterScale(v, save) {
+  var fz = Math.max(0.7, Math.min(1.5, +v || 1));
+  document.documentElement.style.setProperty('--footer-scale', fz);
+  $('footerScaleInput').value = fz;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fz]'), function (b) {
+    b.classList.toggle('active', Math.abs(+b.dataset.fz - fz) < 0.001);
+  });
+  if (save !== false) lsSet(KEY_FOOTER_SCALE, String(fz));
+}
 function buildGrid() {
   var g = $('grid'), w = 330 - 2 * mx, h = $('paper').offsetHeight / MM - 2 * my, s = '', i;
   for (i = 0; i <= w; i += 10) s += '<span class="gl gh' + (i % 50 === 0 ? ' r' : '') + '" style="left:' + i + 'mm">' + i + '</span>';
@@ -2635,6 +2753,10 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (b)
 });
 $('mxInput').addEventListener('input', function () { setMargins(this.value, my); });
 $('myInput').addEventListener('input', function () { setMargins(mx, this.value); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-fz]'), function (b) {
+  b.addEventListener('click', function () { setFooterScale(b.dataset.fz); });
+});
+$('footerScaleInput').addEventListener('input', function () { setFooterScale(this.value); });
 $('gridBtn').addEventListener('click', function () { setGrid(!document.body.classList.contains('show-grid')); });
 $('fillBtn').addEventListener('click', fillEmptyCells);
 $('undoBtn').addEventListener('click', undo);
@@ -2656,6 +2778,7 @@ $('redoBtn').addEventListener('click', redo);
 $('clearBtn').addEventListener('click', clearSaved);
 $('saveJsonBtn').addEventListener('click', saveJson);
 $('loadJsonBtn').addEventListener('click', function () { $('jsonFile').click(); });
+$('exportXlsBtn').addEventListener('click', exportXls);
 $('jsonFile').addEventListener('change', function () { loadJson(this.files[0]); this.value = ''; });
 $('printBtn').addEventListener('click', function () { window.print(); });
 $('minPrintBtn').addEventListener('click', function () { window.print(); });
@@ -3243,6 +3366,7 @@ window.addEventListener('beforeunload', saveNow);
 /* ---------- Init ---------- */
 var m = null; try { m = JSON.parse(lsGet(KEY_MARGINS)); } catch (e) {}
 setMargins(m ? m.mx : 8, m ? m.my : 8, false);
+setFooterScale(lsGet(KEY_FOOTER_SCALE) || 1, false);
 setGrid(lsGet(KEY_GRID) === '1', false);
 if (lsGet(KEY_DATE)) setDate(lsGet(KEY_DATE), false, false);
 setToolbarMode(lsGet(KEY_TB_MODE) || 'simple', false);
